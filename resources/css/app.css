@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.{js,ts,vue}';
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --color-canvas: var(--ledger-canvas);
+    --color-surface: var(--ledger-surface);
+    --color-surface-subtle: var(--ledger-surface-subtle);
+    --color-ink: var(--ledger-ink);
+    --color-muted: var(--ledger-muted);
+    --color-line: var(--ledger-line);
+    --color-sage: var(--ledger-sage);
+    --color-sage-strong: var(--ledger-sage-strong);
+    --color-control-line: var(--ledger-control-line);
+    --color-sage-soft: var(--ledger-sage-soft);
+    --color-amber-soft: var(--ledger-amber-soft);
+    --color-danger: var(--ledger-danger);
+}
+
+@layer base {
+    :root {
+        color-scheme: light;
+        --ledger-canvas: #FAF9F6;
+        --ledger-surface: #FFFFFF;
+        --ledger-surface-subtle: #F4F2EC;
+        --ledger-ink: #30352F;
+        --ledger-muted: #71746D;
+        --ledger-line: #EAE8E1;
+        --ledger-control-line: #B8B5AB;
+        --ledger-sage: #718B75;
+        --ledger-sage-strong: #637D67;
+        --ledger-sage-soft: #E9EFE8;
+        --ledger-amber-soft: #F5E9DA;
+        --ledger-danger: #CB7770;
+    }
+
+    .dark {
+        color-scheme: dark;
+        --ledger-canvas: #1E211E;
+        --ledger-surface: #272B27;
+        --ledger-surface-subtle: #30352F;
+        --ledger-ink: #F2F1EB;
+        --ledger-muted: #A5A79F;
+        --ledger-line: #3C423C;
+        --ledger-sage: #98B39D;
+        --ledger-sage-soft: #344238;
+        --ledger-amber-soft: #473C2E;
+        --ledger-danger: #DE918A;
+    }
+
+    * {
+        border-color: var(--ledger-line);
+    }
+
+    html {
+        background: var(--ledger-canvas);
+    }
+
+    body {
+        background: var(--ledger-canvas);
+        color: var(--ledger-ink);
+    }
+
+    button, a, input, select, textarea {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    ::selection {
+        background: var(--ledger-sage-soft);
+        color: var(--ledger-ink);
+    }
+}
+
+@layer utilities {
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .scrollbar-none {
+        scrollbar-width: none;
+    }
+
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+
+    .safe-bottom {
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+}
