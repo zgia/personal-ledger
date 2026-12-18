@@ -11,14 +11,19 @@ import { useTheme } from '@/composables/useTheme';
 
 echarts.use([BarChart, PieChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
-type LedgerChartOption = ComposeOption<BarSeriesOption | PieSeriesOption | GridComponentOption | TooltipComponentOption>;
+type LedgerChartOption = ComposeOption<
+    BarSeriesOption | PieSeriesOption | GridComponentOption | TooltipComponentOption
+>;
 
-const props = withDefaults(defineProps<{
-    option: LedgerChartOption;
-    height?: number | string;
-}>(), {
-    height: 280,
-});
+const props = withDefaults(
+    defineProps<{
+        option: LedgerChartOption;
+        height?: number | string;
+    }>(),
+    {
+        height: 280,
+    },
+);
 
 const emit = defineEmits<{ 'chart-click': [payload: any] }>();
 
@@ -38,7 +43,8 @@ function render() {
     const base = {
         textStyle: {
             color: textColor,
-            fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+            fontFamily:
+                'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         },
         grid: {
             left: 10,
@@ -58,13 +64,16 @@ function render() {
         },
     };
 
-    chart.setOption({
-        ...base,
-        ...props.option,
-        textStyle: { ...base.textStyle, ...(props.option.textStyle ?? {}) },
-        grid: { ...base.grid, ...(props.option.grid ?? {}) },
-        tooltip: { ...(base.tooltip as object), ...(props.option.tooltip as object ?? {}) },
-    } as LedgerChartOption, true);
+    chart.setOption(
+        {
+            ...base,
+            ...props.option,
+            textStyle: { ...base.textStyle, ...(props.option.textStyle ?? {}) },
+            grid: { ...base.grid, ...(props.option.grid ?? {}) },
+            tooltip: { ...(base.tooltip as object), ...((props.option.tooltip as object) ?? {}) },
+        } as LedgerChartOption,
+        true,
+    );
 }
 
 function resize() {
@@ -90,5 +99,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="container" class="w-full" :style="{ height: typeof height === 'number' ? `${height}px` : height }" />
+    <div
+        ref="container"
+        class="w-full"
+        :style="{ height: typeof height === 'number' ? `${height}px` : height }"
+    />
 </template>

@@ -2,19 +2,22 @@
 import { cn } from '@/lib/utils';
 import { buttonVariants, type ButtonVariants } from './button';
 
-withDefaults(defineProps<{
-    variant?: ButtonVariants['variant'];
-    size?: ButtonVariants['size'];
-    type?: 'button' | 'submit' | 'reset';
-    disabled?: boolean;
-    as?: 'button' | 'a';
-    href?: string;
-}>(), {
-    variant: 'default',
-    size: 'default',
-    type: 'button',
-    as: 'button',
-});
+withDefaults(
+    defineProps<{
+        variant?: ButtonVariants['variant'];
+        size?: ButtonVariants['size'];
+        type?: 'button' | 'submit' | 'reset';
+        disabled?: boolean;
+        as?: 'button' | 'a';
+        href?: string;
+    }>(),
+    {
+        variant: 'default',
+        size: 'default',
+        type: 'button',
+        as: 'button',
+    },
+);
 </script>
 
 <template>

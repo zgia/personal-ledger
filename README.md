@@ -1,4 +1,5 @@
 # Personal Ledger — 个人消费账本
+
 ## 产品需求与技术设计文档
 
 **项目代号：** Personal Ledger  
@@ -37,6 +38,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 仅支持支出记账。
 
 暂不考虑：
+
 - 收入管理。
 - 银行账户管理。
 - 预算管理。
@@ -51,27 +53,27 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 
 ## 2.1 后端
 
-| 技术 | 选型 |
-|---|---|
-| 语言 | PHP 8.5 |
-| 框架 | Laravel 12 |
-| 数据库 | SQLite |
-| ORM | Eloquent |
-| 认证 | Laravel Session Authentication |
+| 技术   | 选型                           |
+| ------ | ------------------------------ |
+| 语言   | PHP 8.5                        |
+| 框架   | Laravel 12                     |
+| 数据库 | SQLite                         |
+| ORM    | Eloquent                       |
+| 认证   | Laravel Session Authentication |
 
 采用 Laravel 单体应用架构，不单独拆分 API 服务。
 
 ## 2.2 前端
 
-| 技术 | 选型 |
-|---|---|
-| 框架 | Vue 3 |
-| 语言 | TypeScript |
-| 页面集成 | Inertia.js |
-| CSS | Tailwind CSS |
-| UI 组件 | shadcn-vue |
-| 图表 | Apache ECharts |
-| 图标 | Lucide |
+| 技术     | 选型           |
+| -------- | -------------- |
+| 框架     | Vue 3          |
+| 语言     | TypeScript     |
+| 页面集成 | Inertia.js     |
+| CSS      | Tailwind CSS   |
+| UI 组件  | shadcn-vue     |
+| 图表     | Apache ECharts |
+| 图标     | Lucide         |
 
 前后端通过 Inertia.js 交互，避免额外维护独立的前端应用和 API 服务。
 
@@ -110,17 +112,17 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 
 建议使用以下初始色彩体系，具体数值可以在 UI 实现阶段微调。
 
-| 用途 | 颜色 | 色值 |
-|---|---|---|
-| 页面背景 | 奶油白 | #FAF9F6 |
-| 卡片背景 | 暖白色 | #FFFFFF |
-| 主强调色 | 鼠尾草绿 | #718B75 |
+| 用途     | 颜色       | 色值    |
+| -------- | ---------- | ------- |
+| 页面背景 | 奶油白     | #FAF9F6 |
+| 卡片背景 | 暖白色     | #FFFFFF |
+| 主强调色 | 鼠尾草绿   | #718B75 |
 | 强调浅色 | 浅鼠尾草绿 | #E9EFE8 |
-| 主要文字 | 深炭灰 | #30352F |
-| 次要文字 | 暖灰色 | #898A83 |
-| 分割线 | 浅暖灰 | #EAE8E1 |
-| 提示色 | 柔和橙色 | #D9A36A |
-| 危险色 | 柔和红色 | #CB7770 |
+| 主要文字 | 深炭灰     | #30352F |
+| 次要文字 | 暖灰色     | #898A83 |
+| 分割线   | 浅暖灰     | #EAE8E1 |
+| 提示色   | 柔和橙色   | #D9A36A |
+| 危险色   | 柔和红色   | #CB7770 |
 
 设计注意事项：
 
@@ -149,11 +151,13 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 采用响应式布局。
 
 桌面端：
+
 - 左侧简洁导航栏。
 - 右侧主要内容区域。
 - 页面最大宽度适当限制，避免超宽屏内容过于分散。
 
 移动端：
+
 - 使用简洁的底部导航或适配后的导航菜单。
 - 记账入口容易触达。
 - 表格转换为适合手机阅读的消费记录列表。
@@ -166,6 +170,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 ## 4.1 用户登录
 
 功能：
+
 - 用户名和密码登录。
 - 退出登录。
 - 登录状态保持。
@@ -173,6 +178,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 - 不提供注册、找回密码等公开入口。
 
 用户创建：
+
 - 通过 Artisan 命令创建用户。
 - 密码使用 Laravel Hash 安全哈希。
 - 禁止明文存储密码。
@@ -197,6 +203,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 展示本月每日消费金额的折线图或柱状图。
 
 要求：
+
 - 横轴为日期。
 - 纵轴为消费金额。
 - 可以识别消费较高的日期。
@@ -208,6 +215,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 使用环形图展示本月各消费类目的金额占比。
 
 例如：
+
 - 超市：35%
 - 交通：15%
 - 咖啡：12%
@@ -225,6 +233,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 ## 4.3 记账管理
 
 核心功能包括：
+
 - 新增记账。
 - 编辑记账。
 - 删除记账。
@@ -233,13 +242,13 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 
 ### 记账字段
 
-| 字段 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| 日期 | Date | 是 | 默认今天 |
-| 项目 | String | 是 | 如 OVpay、AH超市 |
-| 金额 | Decimal 输入 | 是 | 例如 4.75 |
-| 类目 | Category | 是 | 如交通、超市 |
-| 备注 | String | 否 | 如脚气膏 |
+| 字段 | 类型         | 必填 | 说明             |
+| ---- | ------------ | ---- | ---------------- |
+| 日期 | Date         | 是   | 默认今天         |
+| 项目 | String       | 是   | 如 OVpay、AH超市 |
+| 金额 | Decimal 输入 | 是   | 例如 4.75        |
+| 类目 | Category     | 是   | 如交通、超市     |
+| 备注 | String       | 否   | 如脚气膏         |
 
 金额在数据库中以整数分存储。
 
@@ -261,6 +270,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 根据当前用户的历史记录，输入项目时提供历史项目建议。
 
 例如输入 `AH`，可以提示：
+
 - AH超市
 - AH便利店（如果历史记录中存在）
 
@@ -269,6 +279,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 根据历史消费记录，自动推荐该项目最近使用的类目。
 
 例如：
+
 - OVpay → 交通
 - AH超市 → 超市
 - 咖啡 → 咖啡
@@ -290,18 +301,19 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 
 2026年11月3日
 
-| 项目 | 类目 | 金额 |
-|---|---|---:|
-| OVpay（公交） | 交通 | €4.96 |
-| AH超市 | 超市 | €19.00 |
-| Jumbo超市 | 超市 | €5.97 |
-| K店 | 药品 | €12.49 |
-| 自助贩卖机 | 零食 | €6.50 |
-| 咖啡 | 咖啡 | €3.09 |
+| 项目          | 类目 |   金额 |
+| ------------- | ---- | -----: |
+| OVpay（公交） | 交通 |  €4.96 |
+| AH超市        | 超市 | €19.00 |
+| Jumbo超市     | 超市 |  €5.97 |
+| K店           | 药品 | €12.49 |
+| 自助贩卖机    | 零食 |  €6.50 |
+| 咖啡          | 咖啡 |  €3.09 |
 
 每天显示当日消费合计。
 
 列表顶部提供：
+
 - 日期范围筛选。
 - 类目筛选。
 - 项目关键词搜索。
@@ -316,20 +328,21 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 
 初始分类建议：
 
-| 分类 | 图标建议 |
-|---|---|
-| 交通 | Bus |
-| 零食 | Cookie |
-| 咖啡 | Coffee |
-| 超市 | ShoppingBasket |
-| 三餐 | Utensils |
-| 药品 | Pill |
-| 生活用品 | House |
-| 娱乐 | Gamepad2 |
-| 购物 | ShoppingBag |
-| 其他 | Ellipsis |
+| 分类     | 图标建议       |
+| -------- | -------------- |
+| 交通     | Bus            |
+| 零食     | Cookie         |
+| 咖啡     | Coffee         |
+| 超市     | ShoppingBasket |
+| 三餐     | Utensils       |
+| 药品     | Pill           |
+| 生活用品 | House          |
+| 娱乐     | Gamepad2       |
+| 购物     | ShoppingBag    |
+| 其他     | Ellipsis       |
 
 功能：
+
 - 新增分类。
 - 编辑分类。
 - 修改图标。
@@ -371,14 +384,15 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 
 例如：
 
-| 项目 | 消费金额 | 笔数 |
-|---|---:|---:|
-| AH超市 | €350.00 | 25 |
-| Jumbo超市 | €120.50 | 12 |
-| OVpay（公交） | €95.60 | 20 |
-| 咖啡 | €85.30 | 22 |
+| 项目          | 消费金额 | 笔数 |
+| ------------- | -------: | ---: |
+| AH超市        |  €350.00 |   25 |
+| Jumbo超市     |  €120.50 |   12 |
+| OVpay（公交） |   €95.60 |   20 |
+| 咖啡          |   €85.30 |   22 |
 
 支持：
+
 - 按消费金额排序。
 - 按消费笔数排序。
 - 选择统计时间范围。
@@ -389,17 +403,18 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 例如：
 
 | 类目 | 消费金额 | 占比 |
-|---|---:|---:|
-| 超市 | €350.00 | 35% |
-| 三餐 | €200.00 | 20% |
-| 交通 | €150.00 | 15% |
-| 咖啡 | €120.00 | 12% |
-| 零食 | €80.00 | 8% |
-| 其他 | €100.00 | 10% |
+| ---- | -------: | ---: |
+| 超市 |  €350.00 |  35% |
+| 三餐 |  €200.00 |  20% |
+| 交通 |  €150.00 |  15% |
+| 咖啡 |  €120.00 |  12% |
+| 零食 |   €80.00 |   8% |
+| 其他 |  €100.00 |  10% |
 
 支持点击分类查看具体记录。
 
 统计时间范围统一支持：
+
 - 本月。
 - 上月。
 - 今年。
@@ -413,6 +428,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 初期支持 CSV 导出。
 
 导出字段：
+
 - 日期。
 - 项目。
 - 金额。
@@ -434,6 +450,7 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 使用 Laravel 默认 users 表结构。
 
 主要字段：
+
 - id
 - name
 - email（可按实际登录方式调整）
@@ -447,17 +464,17 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 
 消费分类表。
 
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| id | INTEGER | 主键 |
-| user_id | INTEGER | 用户 ID |
-| name | VARCHAR | 分类名称 |
-| icon | VARCHAR | Lucide 图标名称 |
-| color | VARCHAR | 分类颜色 |
-| sort | INTEGER | 排序 |
-| is_active | BOOLEAN | 是否启用 |
-| created_at | DATETIME | 创建时间 |
-| updated_at | DATETIME | 更新时间 |
+| 字段       | 类型     | 说明            |
+| ---------- | -------- | --------------- |
+| id         | INTEGER  | 主键            |
+| user_id    | INTEGER  | 用户 ID         |
+| name       | VARCHAR  | 分类名称        |
+| icon       | VARCHAR  | Lucide 图标名称 |
+| color      | VARCHAR  | 分类颜色        |
+| sort       | INTEGER  | 排序            |
+| is_active  | BOOLEAN  | 是否启用        |
+| created_at | DATETIME | 创建时间        |
+| updated_at | DATETIME | 更新时间        |
 
 每个用户拥有独立的分类。
 
@@ -465,24 +482,26 @@ Personal Ledger 是一个轻量级的个人消费记录与统计系统，用于�
 
 消费记录表。
 
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| id | INTEGER | 主键 |
-| user_id | INTEGER | 用户 ID |
-| occurred_on | DATE | 消费日期 |
-| project | VARCHAR | 项目名称 |
-| amount | INTEGER | 消费金额，单位分 |
-| category_id | INTEGER | 分类 ID |
-| remark | TEXT | 备注 |
-| created_at | DATETIME | 创建时间 |
-| updated_at | DATETIME | 更新时间 |
+| 字段        | 类型     | 说明             |
+| ----------- | -------- | ---------------- |
+| id          | INTEGER  | 主键             |
+| user_id     | INTEGER  | 用户 ID          |
+| occurred_on | DATE     | 消费日期         |
+| project     | VARCHAR  | 项目名称         |
+| amount      | INTEGER  | 消费金额，单位分 |
+| category_id | INTEGER  | 分类 ID          |
+| remark      | TEXT     | 备注             |
+| created_at  | DATETIME | 创建时间         |
+| updated_at  | DATETIME | 更新时间         |
 
 建议索引：
+
 - user_id + occurred_on
 - user_id + category_id
 - user_id + project
 
 注意：
+
 - 金额必须为正整数。
 - 不使用 FLOAT 或 DOUBLE 存储金额。
 - 项目名称不单独建立项目表，初期直接使用文本。
@@ -520,15 +539,15 @@ categories 1:N transactions
 
 建议采用以下页面结构：
 
-| 路由 | 页面 | 说明 |
-|---|---|---|
-| /login | 登录 | 用户登录 |
-| /dashboard | 首页 | 消费概览 |
-| /transactions | 记账列表 | 消费记录 |
-| /transactions/create | 新增记账 | 新增消费 |
+| 路由                    | 页面     | 说明     |
+| ----------------------- | -------- | -------- |
+| /login                  | 登录     | 用户登录 |
+| /dashboard              | 首页     | 消费概览 |
+| /transactions           | 记账列表 | 消费记录 |
+| /transactions/create    | 新增记账 | 新增消费 |
 | /transactions/{id}/edit | 编辑记账 | 修改消费 |
-| /statistics | 统计分析 | 消费统计 |
-| /categories | 分类管理 | 分类设置 |
+| /statistics             | 统计分析 | 消费统计 |
+| /categories             | 分类管理 | 分类设置 |
 
 导航结构：
 
@@ -559,6 +578,7 @@ categories 1:N transactions
 SQLite 数据库文件应存放在 Web 根目录之外。
 
 建议：
+
 - 定期备份 SQLite 数据库。
 - 备份文件不存放在公开目录。
 - 预留 CSV 导出能力。
@@ -685,7 +705,7 @@ SQLite 数据库文件应存放在 Web 根目录之外。
 
 - PHP 8.5
 - Composer 2
-- Node.js 22
+- Node.js 22.24.0（见 `.nvmrc`）
 - pnpm 12（已在 `package.json` 中通过 `packageManager` 固定版本）
 - SQLite 3
 
@@ -753,11 +773,14 @@ php artisan app:backup --path=/path/outside/webroot/backups
 
 ```bash
 php artisan test
+pnpm lint
 pnpm type:check
 pnpm build
 ./vendor/bin/pint --test
 ./vendor/bin/phpstan analyse --memory-limit=1G
 ```
+
+`pnpm lint:fix` 自动修复 ESLint 问题，`pnpm format` 默认格式化 `resources/js`，也可传入目录（如 `pnpm format resources/css`）。安装依赖时 Husky 会配置提交钩子，提交前自动运行 `pnpm lint-staged`，修复并重新暂存匹配的文件。
 
 ## 时区配置
 
@@ -950,10 +973,10 @@ curl -i -H 'Content-Type: application/json' -d '{}' https://ledger.example.com/h
 
 在仓库 **Settings → Secrets and variables → Actions → New repository secret** 中添加：
 
-| Secret | 值 |
-| --- | --- |
-| `DEPLOY_URL` | `https://ledger.example.com/hooks/deploy`（换成实际域名，使用无重定向的 HTTPS 地址） |
-| `DEPLOY_SECRET` | 第 ② 步生成的密钥，仅填值 |
+| Secret          | 值                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `DEPLOY_URL`    | `https://ledger.example.com/hooks/deploy`（换成实际域名，使用无重定向的 HTTPS 地址） |
+| `DEPLOY_SECRET` | 第 ② 步生成的密钥，仅填值                                                            |
 
 两个 Secret 都未配置时保留手动部署，只配置一个时正式版本的部署作业会失败。下一次推送包含此工作流的正式 tag 后，查看 Actions 摘要中的 `Deployed v1.2.0`（版本号以实际为准）。
 
@@ -968,8 +991,8 @@ curl -i -H 'Content-Type: application/json' -d '{}' https://ledger.example.com/h
 - 每个用户首次使用时自动拥有一个“默认账本”，历史分类和消费记录会自动归入该账本。
 - 点击左下角的头像或用户名（手机端在导航抽屉底部），展开“账本”即可切换或新建账本。`users.current_ledger_id` 会保存最后一次选择，下次登录直接进入该账本。
 - 账本所有者可在“管理账本与授权”中按用户名授权：
-  - **参与记账**：除所有者专属的成员管理外，拥有该账本全部记账、分类和删除权限。
-  - **只读查看**：可查看与导出数据，不能新增、修改或删除。
+    - **参与记账**：除所有者专属的成员管理外，拥有该账本全部记账、分类和删除权限。
+    - **只读查看**：可查看与导出数据，不能新增、修改或删除。
 - 分类和消费记录均使用 `deleted_at` 软删除；普通查询默认隐藏已删除记录。
 - 账本、成员、分类、消费记录的增删改都会写入 `audit_logs`，包含操作人、时间、变更前后快照，当前仅后台记录，不开放 UI。
 

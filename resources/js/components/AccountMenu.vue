@@ -26,11 +26,15 @@ function onLedgerChanged() {
                 aria-label="账户菜单"
                 class="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-surface-subtle data-[state=open]:bg-surface-subtle"
             >
-                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-sage-soft text-xs font-semibold text-sage-strong">
+                <span
+                    class="flex size-8 shrink-0 items-center justify-center rounded-full bg-sage-soft text-xs font-semibold text-sage-strong"
+                >
                     {{ user?.name?.slice(0, 1).toUpperCase() }}
                 </span>
                 <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-medium text-ink">{{ user?.name }}</span>
+                    <span class="block truncate text-sm font-medium text-ink">{{
+                        user?.name
+                    }}</span>
                     <span class="block truncate text-[11px] text-muted">@{{ user?.username }}</span>
                 </span>
                 <ChevronsUpDown class="size-4 shrink-0 text-muted" />

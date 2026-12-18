@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, CircleAlert, X } from '@lucide/vue';
+import { Check, CircleAlert } from '@lucide/vue';
 import { useFlash } from '@/composables/useFlash';
 
 const { visible, message, type } = useFlash();
@@ -17,9 +17,11 @@ const { visible, message, type } = useFlash();
         <div
             v-if="visible"
             class="fixed left-1/2 top-5 z-[60] flex -translate-x-1/2 items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm font-medium shadow-[0_8px_30px_rgba(48,53,47,0.12)]"
-            :class="type === 'success'
-                ? 'border-[#DDE8DC] bg-[#F7FBF7] text-[#526D57] dark:border-[#46604A] dark:bg-[#2E3D31] dark:text-[#B8D3BC]'
-                : 'border-[#F0D6D3] bg-[#FFF8F7] text-[#B45E57] dark:border-[#60413E] dark:bg-[#3D2B29] dark:text-[#E8ACA6]'"
+            :class="
+                type === 'success'
+                    ? 'border-[#DDE8DC] bg-[#F7FBF7] text-[#526D57] dark:border-[#46604A] dark:bg-[#2E3D31] dark:text-[#B8D3BC]'
+                    : 'border-[#F0D6D3] bg-[#FFF8F7] text-[#B45E57] dark:border-[#60413E] dark:bg-[#3D2B29] dark:text-[#E8ACA6]'
+            "
         >
             <Check v-if="type === 'success'" class="size-4" />
             <CircleAlert v-else class="size-4" />

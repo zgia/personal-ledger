@@ -4,7 +4,7 @@ import { createApp, h, type DefineComponent } from 'vue';
 import type { Component } from 'vue';
 
 createInertiaApp({
-    title: (title) => (title ? `${title} · Personal Ledger` : 'Personal Ledger'),
+    title: (title) => (title ? `${title} · 个人账本` : '个人账本'),
     resolve: (name) => {
         const pages = import.meta.glob<{ default: DefineComponent }>('./pages/**/*.vue');
         const page = pages[`./pages/${name}.vue`];
@@ -25,6 +25,5 @@ createInertiaApp({
         showSpinner: false,
     },
 });
-
 
 export type PageComponent = Component;

@@ -1,7 +1,7 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
-    "name": "Personal Ledger",
-    "description": "个人消费账本",
+    "name": "zgia/personal-ledger",
+    "description": "个人账本/Personal Ledger — 轻量级个人消费账本",
     "version": "1.0.0",
     "private": true,
     "author": "zgia",
@@ -11,14 +11,50 @@
         "build": "vite build",
         "dev": "vite",
         "preview": "vite preview --host",
-        "type:check": "vue-tsc --noEmit --skipLibCheck"
+        "type:check": "vue-tsc --noEmit --skipLibCheck",
+        "format": "sh -c 'target=${1:-resources/js}; prettier --write --ignore-unknown \"$target/**/*.{vue,ts,tsx,js,mjs,jsx,css,scss,sass,less,json,md}\"' --",
+        "lint": "eslint \"resources/js/**/*.{js,mjs,ts,jsx,tsx,vue}\"",
+        "lint:fix": "eslint --fix \"resources/js/**/*.{js,mjs,ts,jsx,tsx,vue}\"",
+        "lint-staged": "lint-staged",
+        "prepare": "husky"
+    },
+    "lint-staged": {
+        "*.{js,mjs,ts,jsx,tsx}": [
+            "prettier --write",
+            "eslint --fix"
+        ],
+        "*.vue": [
+            "stylelint --fix",
+            "prettier --write",
+            "eslint --fix"
+        ],
+        "*.{less,css}": [
+            "stylelint --fix",
+            "prettier --write"
+        ],
+        "*.{scss,sass,json,md}": [
+            "prettier --write"
+        ]
     },
     "devDependencies": {
+        "@eslint/js": "^10.0.1",
         "@tailwindcss/vite": "^4.0.0",
+        "@typescript-eslint/eslint-plugin": "^8.76.0",
+        "@typescript-eslint/parser": "^8.76.0",
         "@vitejs/plugin-vue": "^6.1.1",
         "axios": "^1.11.0",
         "concurrently": "^9.0.1",
+        "eslint": "^10.17.0",
+        "eslint-config-prettier": "^10.2.0",
+        "eslint-plugin-vue": "^10.13.0",
+        "husky": "^9.1.7",
         "laravel-vite-plugin": "^2.0.0",
+        "lint-staged": "^17.7.0",
+        "postcss-less": "^6.0.0",
+        "prettier": "^3.10.3",
+        "stylelint": "^18.2.0",
+        "stylelint-config-recommended-vue": "^2.0.0",
+        "stylelint-config-standard": "^41.1.0",
         "tailwindcss": "^4.0.0",
         "typescript": "^6.0.3",
         "vite": "^7.0.7",

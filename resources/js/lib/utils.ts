@@ -17,7 +17,9 @@ export function formatMoney(cents: number, options: { compact?: boolean } = {}):
         currency: 'EUR',
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
-    }).format(value).replace('€', '€');
+    })
+        .format(value)
+        .replace('€', '€');
 }
 
 export function formatAmountInput(cents: number): string {
@@ -29,7 +31,12 @@ export function formatDate(date: string, style: 'long' | 'medium' | 'short' = 'm
     if (!parsed) return date;
 
     if (style === 'long') {
-        return parsed.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+        return parsed.toLocaleDateString('zh-CN', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            weekday: 'long',
+        });
     }
     if (style === 'short') {
         return parsed.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });

@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useCategoryIcon } from '@/composables/useCategoryIcon';
-import { cn } from '@/lib/utils';
 
-const props = withDefaults(defineProps<{
-    icon: string;
-    color?: string;
-    size?: 'sm' | 'md' | 'lg';
-    muted?: boolean;
-}>(), {
-    color: '#718B75',
-    size: 'md',
-    muted: false,
-});
+const props = withDefaults(
+    defineProps<{
+        icon: string;
+        color?: string;
+        size?: 'sm' | 'md' | 'lg';
+        muted?: boolean;
+    }>(),
+    {
+        color: '#718B75',
+        size: 'md',
+        muted: false,
+    },
+);
 
 const Icon = computed(() => useCategoryIcon(props.icon));
 </script>
@@ -28,6 +30,13 @@ const Icon = computed(() => useCategoryIcon(props.icon));
         }"
         :style="{ backgroundColor: `${color}18`, color }"
     >
-        <component :is="Icon" :class="{ 'size-4': size === 'sm', 'size-[18px]': size === 'md', 'size-5': size === 'lg' }" />
+        <component
+            :is="Icon"
+            :class="{
+                'size-4': size === 'sm',
+                'size-[18px]': size === 'md',
+                'size-5': size === 'lg',
+            }"
+        />
     </span>
 </template>

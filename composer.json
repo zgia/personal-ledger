@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "zgia/personal-ledger",
     "type": "project",
-    "description": "Personal Ledger — 轻量级个人消费账本",
+    "description": "个人账本/Personal Ledger — 轻量级个人消费账本",
     "keywords": [
         "laravel",
         "framework"

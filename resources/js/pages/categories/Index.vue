@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import {
-    ArrowDown, ArrowUp, Check, GripVertical, LoaderCircle, Pencil, Plus,
-    Tags, Trash2,
+    ArrowDown,
+    ArrowUp,
+    Check,
+    GripVertical,
+    LoaderCircle,
+    Pencil,
+    Plus,
+    Tags,
+    Trash2,
 } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import Card from '@/components/ui/Card.vue';
@@ -15,12 +22,14 @@ import CategoryIcon from '@/components/CategoryIcon.vue';
 import { useCategoryIcon, categoryColors } from '@/composables/useCategoryIcon';
 import type { Category, PageProps } from '@/types';
 
-const props = defineProps<PageProps & {
-    categories: Category[];
-    iconOptions: string[];
-    colorOptions: string[];
-    canWrite: boolean;
-}>();
+const props = defineProps<
+    PageProps & {
+        categories: Category[];
+        iconOptions: string[];
+        colorOptions: string[];
+        canWrite: boolean;
+    }
+>();
 
 const editorOpen = ref(false);
 const editingCategory = ref<Category | null>(null);
@@ -35,10 +44,16 @@ const form = useForm({
 });
 
 const sortedCategories = computed(() => [...props.categories].sort((a, b) => a.sort - b.sort));
-const activeCount = computed(() => props.categories.filter(category => category.is_active).length);
-const usedCount = computed(() => props.categories.filter(category => (category.transactions_count ?? 0) > 0).length);
+const activeCount = computed(
+    () => props.categories.filter((category) => category.is_active).length,
+);
+const usedCount = computed(
+    () => props.categories.filter((category) => (category.transactions_count ?? 0) > 0).length,
+);
 
-const colorOptions = computed(() => Array.from(new Set([...props.colorOptions, ...categoryColors])));
+const colorOptions = computed(() =>
+    Array.from(new Set([...props.colorOptions, ...categoryColors])),
+);
 
 function openCreate() {
     editingCategory.value = null;
@@ -107,12 +122,18 @@ function moveCategory(index: number, direction: -1 | 1) {
     [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
 
     reordering.value = true;
-    router.post('/categories/reorder', {
-        ids: reordered.map(category => category.id),
-    }, {
-        preserveScroll: true,
-        onFinish: () => { reordering.value = false; },
-    });
+    router.post(
+        '/categories/reorder',
+        {
+            ids: reordered.map((category) => category.id),
+        },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                reordering.value = false;
+            },
+        },
+    );
 }
 </script>
 
@@ -122,11 +143,15 @@ function moveCategory(index: number, direction: -1 | 1) {
         <div class="space-y-6">
             <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h1 class="flex items-center gap-2 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] sm:text-[32px] dark:text-[#F2F1EB]">
+                    <h1
+                        class="flex items-center gap-2 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] sm:text-[32px] dark:text-[#F2F1EB]"
+                    >
                         <Tags />
                         分类管理
                     </h1>
-                    <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]">整理你的消费分类，让每一笔都能归到合适的位置。</p>
+                    <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]"
+                        >整理你的消费分类，让每一笔都能归到合适的位置。</p
+                    >
                 </div>
                 <Button v-if="canWrite" size="lg" @click="openCreate">
                     <Plus class="size-4" />
@@ -137,15 +162,24 @@ function moveCategory(index: number, direction: -1 | 1) {
             <div class="grid grid-cols-3 gap-3">
                 <Card padding="sm" class="sm:p-4">
                     <p class="text-[11px] text-muted dark:text-[#92948C]">分类总数</p>
-                    <p class="mt-1.5 text-xl font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]">{{ categories.length }}</p>
+                    <p
+                        class="mt-1.5 text-xl font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
+                        >{{ categories.length }}</p
+                    >
                 </Card>
                 <Card padding="sm" class="sm:p-4">
                     <p class="text-[11px] text-muted dark:text-[#92948C]">启用中</p>
-                    <p class="mt-1.5 text-xl font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]">{{ activeCount }}</p>
+                    <p
+                        class="mt-1.5 text-xl font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
+                        >{{ activeCount }}</p
+                    >
                 </Card>
                 <Card padding="sm" class="sm:p-4">
                     <p class="text-[11px] text-muted dark:text-[#92948C]">已有记录</p>
-                    <p class="mt-1.5 text-xl font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]">{{ usedCount }}</p>
+                    <p
+                        class="mt-1.5 text-xl font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
+                        >{{ usedCount }}</p
+                    >
                 </Card>
             </div>
 
@@ -156,12 +190,16 @@ function moveCategory(index: number, direction: -1 | 1) {
                 description="新增第一个分类，开始整理你的消费。"
             >
                 <template #action>
-                    <Button v-if="canWrite" @click="openCreate"><Plus class="size-4" />新增分类</Button>
+                    <Button v-if="canWrite" @click="openCreate"
+                        ><Plus class="size-4" />新增分类</Button
+                    >
                 </template>
             </EmptyState>
 
             <div v-else class="space-y-2">
-                <p class="px-1 text-xs text-muted dark:text-[#92948C]">排序会同步影响记账和筛选中的显示顺序。</p>
+                <p class="px-1 text-xs text-muted dark:text-[#92948C]"
+                    >排序会同步影响记账和筛选中的显示顺序。</p
+                >
                 <Card padding="none" class="overflow-hidden">
                     <div
                         v-for="(category, index) in sortedCategories"
@@ -169,20 +207,39 @@ function moveCategory(index: number, direction: -1 | 1) {
                         class="group flex items-center gap-3 border-b border-[#F2F0EB] px-4 py-3.5 last:border-b-0 sm:px-5 dark:border-[#353A35]"
                         :class="!category.is_active ? 'bg-[#FAF9F6]/60 dark:bg-[#232723]/50' : ''"
                     >
-                        <span class="hidden cursor-default text-[#C1C3BB] sm:block" title="使用上下按钮调整排序">
+                        <span
+                            class="hidden cursor-default text-[#C1C3BB] sm:block"
+                            title="使用上下按钮调整排序"
+                        >
                             <GripVertical class="size-4" />
                         </span>
-                        <CategoryIcon :icon="category.icon" :color="category.color" :muted="!category.is_active" />
+                        <CategoryIcon
+                            :icon="category.icon"
+                            :color="category.color"
+                            :muted="!category.is_active"
+                        />
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
-                                <p class="truncate text-sm font-medium" :class="category.is_active ? 'text-[#414640] dark:text-[#DEDED7]' : 'text-[#969890]'">{{ category.name }}</p>
+                                <p
+                                    class="truncate text-sm font-medium"
+                                    :class="
+                                        category.is_active
+                                            ? 'text-[#414640] dark:text-[#DEDED7]'
+                                            : 'text-[#969890]'
+                                    "
+                                    >{{ category.name }}</p
+                                >
                                 <Badge v-if="!category.is_active" variant="neutral">已停用</Badge>
                                 <Badge v-if="(category.transactions_count ?? 0) > 0" variant="sage">
                                     {{ category.transactions_count }} 笔记录
                                 </Badge>
                             </div>
                             <p class="mt-1 text-[11px] text-muted dark:text-[#989A92]">
-                                {{ category.is_active ? '可用于新增记账' : '历史记录仍保留，不能用于新增' }}
+                                {{
+                                    category.is_active
+                                        ? '可用于新增记账'
+                                        : '历史记录仍保留，不能用于新增'
+                                }}
                             </p>
                         </div>
 
@@ -209,13 +266,22 @@ function moveCategory(index: number, direction: -1 | 1) {
                             <button
                                 type="button"
                                 class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:ring-2 focus-visible:ring-[#718B75]/30"
-                                :class="category.is_active ? 'bg-[#718B75]' : 'bg-[#D8D6CE] dark:bg-[#454A44]'"
+                                :class="
+                                    category.is_active
+                                        ? 'bg-[#718B75]'
+                                        : 'bg-[#D8D6CE] dark:bg-[#454A44]'
+                                "
                                 :aria-label="category.is_active ? '停用分类' : '启用分类'"
                                 :aria-checked="category.is_active"
                                 role="switch"
                                 @click="toggleCategory(category)"
                             >
-                                <span class="block size-4 rounded-full bg-white shadow-sm transition-transform" :class="category.is_active ? 'translate-x-5' : 'translate-x-0.5'" />
+                                <span
+                                    class="block size-4 rounded-full bg-white shadow-sm transition-transform"
+                                    :class="
+                                        category.is_active ? 'translate-x-5' : 'translate-x-0.5'
+                                    "
+                                />
                             </button>
 
                             <button
@@ -243,13 +309,19 @@ function moveCategory(index: number, direction: -1 | 1) {
         <Dialog
             :open="editorOpen"
             :title="editingCategory ? '编辑分类' : '新增分类'"
-            :description="editingCategory ? '修改分类的名称、图标和颜色。' : '添加一个新的消费分类。'"
+            :description="
+                editingCategory ? '修改分类的名称、图标和颜色。' : '添加一个新的消费分类。'
+            "
             size="md"
             @update:open="editorOpen = $event"
         >
             <form class="space-y-5" @submit.prevent="saveCategory">
                 <div class="space-y-2">
-                    <label for="category-name" class="block text-sm font-medium text-[#464B45] dark:text-[#DADAD3]">分类名称</label>
+                    <label
+                        for="category-name"
+                        class="block text-sm font-medium text-[#464B45] dark:text-[#DADAD3]"
+                        >分类名称</label
+                    >
                     <input
                         id="category-name"
                         v-model="form.name"
@@ -259,58 +331,81 @@ function moveCategory(index: number, direction: -1 | 1) {
                         class="h-10 w-full rounded-xl border border-control-line bg-white px-3.5 text-sm text-[#30352F] outline-none transition placeholder:text-muted focus:border-[#718B75] focus:ring-2 focus:ring-[#718B75]/15 dark:border-[#3C423C] dark:bg-[#272B27] dark:text-[#F2F1EB]"
                         :class="form.errors.name ? 'border-[#CB7770]' : ''"
                     />
-                    <p v-if="form.errors.name" class="text-xs text-[#C56F68]">{{ form.errors.name }}</p>
+                    <p v-if="form.errors.name" class="text-xs text-[#C56F68]">{{
+                        form.errors.name
+                    }}</p>
                 </div>
 
                 <div class="space-y-2.5">
-                    <label class="block text-sm font-medium text-[#464B45] dark:text-[#DADAD3]">图标</label>
+                    <label class="block text-sm font-medium text-[#464B45] dark:text-[#DADAD3]"
+                        >图标</label
+                    >
                     <div class="grid grid-cols-6 gap-1.5 sm:grid-cols-9">
                         <button
                             v-for="iconName in iconOptions"
                             :key="iconName"
                             type="button"
                             class="flex aspect-square items-center justify-center rounded-xl border transition"
-                            :class="form.icon === iconName
-                                ? 'border-[#718B75] bg-[#E9EFE8] text-[#5E7A63] dark:bg-[#344238] dark:text-[#B7CFBB]'
-                                : 'border-[#EAE8E1] text-[#85877F] hover:bg-[#F5F4EF] dark:border-[#3C423C] dark:hover:bg-[#30352F]'"
+                            :class="
+                                form.icon === iconName
+                                    ? 'border-[#718B75] bg-[#E9EFE8] text-[#5E7A63] dark:bg-[#344238] dark:text-[#B7CFBB]'
+                                    : 'border-[#EAE8E1] text-[#85877F] hover:bg-[#F5F4EF] dark:border-[#3C423C] dark:hover:bg-[#30352F]'
+                            "
                             :title="iconName"
                             @click="form.icon = iconName"
                         >
                             <component :is="useCategoryIcon(iconName)" class="size-[18px]" />
                         </button>
                     </div>
-                    <p v-if="form.errors.icon" class="text-xs text-[#C56F68]">{{ form.errors.icon }}</p>
+                    <p v-if="form.errors.icon" class="text-xs text-[#C56F68]">{{
+                        form.errors.icon
+                    }}</p>
                 </div>
 
                 <div class="space-y-2.5">
-                    <label class="block text-sm font-medium text-[#464B45] dark:text-[#DADAD3]">颜色</label>
+                    <label class="block text-sm font-medium text-[#464B45] dark:text-[#DADAD3]"
+                        >颜色</label
+                    >
                     <div class="flex flex-wrap gap-2">
                         <button
                             v-for="color in colorOptions"
                             :key="color"
                             type="button"
                             class="flex size-8 items-center justify-center rounded-full border-2 transition"
-                            :class="form.color.toUpperCase() === color.toUpperCase() ? 'border-[#30352F] scale-110 dark:border-white' : 'border-transparent hover:scale-105'"
+                            :class="
+                                form.color.toUpperCase() === color.toUpperCase()
+                                    ? 'border-[#30352F] scale-110 dark:border-white'
+                                    : 'border-transparent hover:scale-105'
+                            "
                             :style="{ backgroundColor: color }"
                             :aria-label="`选择颜色 ${color}`"
                             @click="form.color = color"
                         >
-                            <Check v-if="form.color.toUpperCase() === color.toUpperCase()" class="size-3.5 text-white" />
+                            <Check
+                                v-if="form.color.toUpperCase() === color.toUpperCase()"
+                                class="size-3.5 text-white"
+                            />
                         </button>
                     </div>
-                    <p v-if="form.errors.color" class="text-xs text-[#C56F68]">{{ form.errors.color }}</p>
+                    <p v-if="form.errors.color" class="text-xs text-[#C56F68]">{{
+                        form.errors.color
+                    }}</p>
                 </div>
 
                 <div class="flex items-center gap-3 rounded-xl bg-[#F7F6F1] p-3 dark:bg-[#30352F]">
                     <CategoryIcon :icon="form.icon" :color="form.color" />
                     <div>
                         <p class="text-xs text-muted dark:text-[#92948C]">预览</p>
-                        <p class="mt-0.5 text-sm font-medium text-[#414640] dark:text-[#DEDED7]">{{ form.name || '分类名称' }}</p>
+                        <p class="mt-0.5 text-sm font-medium text-[#414640] dark:text-[#DEDED7]">{{
+                            form.name || '分类名称'
+                        }}</p>
                     </div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-1">
-                    <Button type="button" variant="outline" @click="editorOpen = false">取消</Button>
+                    <Button type="button" variant="outline" @click="editorOpen = false"
+                        >取消</Button
+                    >
                     <Button type="submit" :disabled="form.processing">
                         <LoaderCircle v-if="form.processing" class="size-4 animate-spin" />
                         {{ editingCategory ? '保存修改' : '添加分类' }}
@@ -322,7 +417,9 @@ function moveCategory(index: number, direction: -1 | 1) {
         <Dialog
             :open="Boolean(deleteTarget)"
             title="删除这个分类？"
-            :description="deleteTarget ? `「${deleteTarget.name}」分类将被删除，历史消费记录仍会保留。` : ''"
+            :description="
+                deleteTarget ? `「${deleteTarget.name}」分类将被删除，历史消费记录仍会保留。` : ''
+            "
             @update:open="deleteTarget = $event ? deleteTarget : null"
         >
             <div class="flex justify-end gap-2">

@@ -1,6 +1,8 @@
 import { ref } from 'vue';
 
-const isDark = ref(typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
+const isDark = ref(
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
+);
 
 function applyTheme(dark: boolean) {
     isDark.value = dark;

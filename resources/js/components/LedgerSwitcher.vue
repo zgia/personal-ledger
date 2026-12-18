@@ -17,24 +17,32 @@ function choose(ledger: LedgerSummary) {
     open.value = false;
     if (ledger.id === current.value?.id) return;
 
-    router.post(`/ledgers/${ledger.id}/switch`, {}, {
-        preserveScroll: true,
-        onSuccess: () => emit('changed'),
-    });
+    router.post(
+        `/ledgers/${ledger.id}/switch`,
+        {},
+        {
+            preserveScroll: true,
+            onSuccess: () => emit('changed'),
+        },
+    );
 }
 
 function create() {
     const name = newName.value.trim();
     if (!name) return;
 
-    router.post('/ledgers', { name }, {
-        preserveScroll: true,
-        onSuccess: () => {
-            newName.value = '';
-            creating.value = false;
-            emit('changed');
+    router.post(
+        '/ledgers',
+        { name },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                newName.value = '';
+                creating.value = false;
+                emit('changed');
+            },
         },
-    });
+    );
 }
 </script>
 
@@ -50,10 +58,14 @@ function create() {
             <span class="min-w-0 flex-1">
                 账本
                 <span class="block truncate text-xs text-muted">
-                    {{ current?.name ?? '默认账本' }}{{ current && !current.can_write ? ' · 只读' : '' }}
+                    {{ current?.name ?? '默认账本'
+                    }}{{ current && !current.can_write ? ' · 只读' : '' }}
                 </span>
             </span>
-            <ChevronDown class="size-3.5 shrink-0 text-muted transition" :class="open ? 'rotate-180' : ''" />
+            <ChevronDown
+                class="size-3.5 shrink-0 text-muted transition"
+                :class="open ? 'rotate-180' : ''"
+            />
         </button>
 
         <div v-if="open" class="mb-1 rounded-lg bg-surface-subtle p-1">
@@ -66,7 +78,10 @@ function create() {
             >
                 <span class="min-w-0 flex-1">
                     <span class="block truncate font-medium">{{ ledger.name }}</span>
-                    <span v-if="ledger.owner.id !== page.props.auth.user?.id" class="block truncate text-[10px] text-muted">
+                    <span
+                        v-if="ledger.owner.id !== page.props.auth.user?.id"
+                        class="block truncate text-[10px] text-muted"
+                    >
                         {{ ledger.owner.name }} · {{ ledger.can_write ? '可记账' : '只读' }}
                     </span>
                 </span>
@@ -82,8 +97,12 @@ function create() {
                         placeholder="账本名称"
                         maxlength="80"
                         autofocus
+                    />
+                    <button
+                        type="submit"
+                        class="rounded-lg bg-sage-strong px-2.5 text-xs font-medium text-white"
+                        >创建</button
                     >
-                    <button type="submit" class="rounded-lg bg-sage-strong px-2.5 text-xs font-medium text-white">创建</button>
                 </form>
                 <button
                     v-else
@@ -94,7 +113,10 @@ function create() {
                     <Plus class="size-3.5" />
                     新建账本
                 </button>
-                <a href="/ledgers" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-muted hover:bg-surface">
+                <a
+                    href="/ledgers"
+                    class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-muted hover:bg-surface"
+                >
                     <Settings2 class="size-3.5" />
                     管理账本与授权
                 </a>

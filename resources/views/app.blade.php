@@ -7,7 +7,7 @@
         <meta name="theme-color" content="#FAF9F6">
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon.png') }}">
         <link rel="apple-touch-icon" href="{{ asset('logo.png') }}">
-        <title inertia>{{ config('app.name', 'Personal Ledger') }}</title>
+        <title inertia>{{ config('app.name', '个人账本') }}</title>
         <script>
             (() => {
                 const stored = localStorage.getItem('ledger-theme');

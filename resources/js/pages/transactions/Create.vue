@@ -5,13 +5,20 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import TransactionForm from '@/components/TransactionForm.vue';
 import type { Category, PageProps, TransactionItem } from '@/types';
 
-defineProps<PageProps & {
-    categories: Category[];
-    projectSuggestions: { project: string; category_id: number | null; count: number; last_occurred_on: string | null }[];
-    initial: { project: string; category_id: number; amount: string; remark: string } | null;
-    today: string;
-    lastTransaction: Partial<TransactionItem> | null;
-}>();
+defineProps<
+    PageProps & {
+        categories: Category[];
+        projectSuggestions: {
+            project: string;
+            category_id: number | null;
+            count: number;
+            last_occurred_on: string | null;
+        }[];
+        initial: { project: string; category_id: number; amount: string; remark: string } | null;
+        today: string;
+        lastTransaction: Partial<TransactionItem> | null;
+    }
+>();
 </script>
 
 <template>
@@ -19,12 +26,20 @@ defineProps<PageProps & {
     <AppLayout>
         <div class="mx-auto max-w-3xl">
             <header class="mb-6">
-                <Link href="/transactions" class="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted dark:text-[#83867E] transition hover:text-[#556E5A]">
+                <Link
+                    href="/transactions"
+                    class="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted dark:text-[#83867E] transition hover:text-[#556E5A]"
+                >
                     <ArrowLeft class="size-3.5" />
                     返回账单
                 </Link>
-                <h1 class="mt-1.5 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] dark:text-[#F2F1EB]">记一笔消费</h1>
-                <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]">先记录，再慢慢整理。几秒钟就能完成。</p>
+                <h1
+                    class="mt-1.5 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] dark:text-[#F2F1EB]"
+                    >记一笔消费</h1
+                >
+                <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]"
+                    >先记录，再慢慢整理。几秒钟就能完成。</p
+                >
             </header>
 
             <TransactionForm

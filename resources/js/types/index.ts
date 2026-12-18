@@ -100,7 +100,7 @@ export interface ProjectBreakdown {
     count: number;
 }
 
-export interface RecentTransaction extends TransactionItem {}
+export type RecentTransaction = TransactionItem;
 
 export interface MonthComparison {
     current: number;

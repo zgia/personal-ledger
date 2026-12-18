@@ -6,14 +6,19 @@ import type { GridComponentOption, TooltipComponentOption } from 'echarts/compon
 import ChartBase from './ChartBase.vue';
 import { formatMoney } from '@/lib/utils';
 
-const props = withDefaults(defineProps<{
-    data: { month: string; total: number; count: number }[];
-    height?: number;
-}>(), {
-    height: 260,
-});
+const props = withDefaults(
+    defineProps<{
+        data: { month: string; total: number; count: number }[];
+        height?: number;
+    }>(),
+    {
+        height: 260,
+    },
+);
 
-const option = computed<ComposeOption<BarSeriesOption | GridComponentOption | TooltipComponentOption>>(() => ({
+const option = computed<
+    ComposeOption<BarSeriesOption | GridComponentOption | TooltipComponentOption>
+>(() => ({
     grid: { left: 8, right: 8, top: 18, bottom: 4, containLabel: true },
     tooltip: {
         trigger: 'axis',
@@ -29,7 +34,7 @@ const option = computed<ComposeOption<BarSeriesOption | GridComponentOption | To
     },
     xAxis: {
         type: 'category',
-        data: props.data.map(item => `${Number(item.month.slice(5, 7))}月`),
+        data: props.data.map((item) => `${Number(item.month.slice(5, 7))}月`),
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: { fontSize: 11 },
@@ -41,16 +46,21 @@ const option = computed<ComposeOption<BarSeriesOption | GridComponentOption | To
         axisTick: { show: false },
         axisLabel: {
             fontSize: 11,
-            formatter: (value: number) => value >= 1000 ? `€${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k` : `€${value}`,
+            formatter: (value: number) =>
+                value >= 1000
+                    ? `€${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k`
+                    : `€${value}`,
         },
     },
-    series: [{
-        type: 'bar',
-        data: props.data.map(item => item.total / 100),
-        barMaxWidth: 24,
-        itemStyle: { color: '#718B75', borderRadius: [5, 5, 2, 2] },
-        emphasis: { itemStyle: { color: '#5F7C65' } },
-    }],
+    series: [
+        {
+            type: 'bar',
+            data: props.data.map((item) => item.total / 100),
+            barMaxWidth: 24,
+            itemStyle: { color: '#718B75', borderRadius: [5, 5, 2, 2] },
+            emphasis: { itemStyle: { color: '#5F7C65' } },
+        },
+    ],
 }));
 </script>
 
