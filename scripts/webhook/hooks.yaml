@@ -1,0 +1,15 @@
+- id: deploy
+  http-methods: [POST]
+  execute-command: /etc/personal-ledger/deploy.php
+  include-command-output-in-response: true
+  trigger-rule-mismatch-http-response-code: 403
+  trigger-rule:
+    match:
+      type: payload-hmac-sha256
+      secret: {{ getenv "DEPLOY_SECRET" | printf "%q" }}
+      parameter:
+        source: header
+        name: X-Hub-Signature-256
+  pass-arguments-to-command:
+    - {source: payload, name: tag}
+    - {source: payload, name: timestamp}

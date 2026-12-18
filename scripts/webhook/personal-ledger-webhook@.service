@@ -1,0 +1,17 @@
+[Unit]
+Description=Personal Ledger deployment webhook
+After=network.target
+
+[Service]
+User=%i
+WorkingDirectory=/data/wwwroot/personal-ledger
+EnvironmentFile=/etc/personal-ledger/webhook.env
+StateDirectory=personal-ledger-webhook
+StateDirectoryMode=0700
+ExecStart=/usr/bin/webhook -ip 127.0.0.1 -port 9001 -template -hooks /etc/personal-ledger/hooks.yaml
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

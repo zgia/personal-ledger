@@ -70,6 +70,24 @@ class TransactionTest extends TestCase
                 ->where('summary.total', 2396));
     }
 
+    public function test_transaction_pagination_labels_are_in_chinese(): void
+    {
+        app()->setLocale('zh_CN');
+        Transaction::factory()->count(21)->create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get('/transactions')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('transactions.links.3.label', '下一页'));
+
+        $this->get('/transactions?page=2')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('transactions.links.0.label', '上一页'));
+    }
+
     public function test_amount_is_stored_in_integer_cents(): void
     {
         $this->actingAs($this->user)

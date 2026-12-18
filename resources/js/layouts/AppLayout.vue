@@ -36,8 +36,8 @@ watch(() => page.url, () => {
                 <Link href="/dashboard" class="flex items-center gap-3">
                     <img :src="'/logo.png'" alt="" class="size-9 shrink-0 rounded-xl">
                     <div>
-                        <p class="text-[15px] font-semibold tracking-[-0.02em] text-[#30352F] dark:text-[#F2F1EB]">Personal Ledger</p>
-                        <p class="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-muted dark:text-[#9B9C94]">Warmly tracked</p>
+                        <p class="text-[15px] font-semibold tracking-[-0.02em] text-[#30352F] dark:text-[#F2F1EB]">个人账本</p>
+                        <p class="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-muted dark:text-[#9B9C94]">记录生活点滴</p>
                     </div>
                 </Link>
             </div>

@@ -58,3 +58,38 @@ jobs:
           name: Personal Ledger ${{ github.ref_name }}
           files: public-build-${{ github.ref_name }}.tar.gz
           generate_release_notes: true
+
+  deploy:
+    name: Deploy release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 12
+    steps:
+      - name: Trigger deployment and wait for success
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_SECRET: ${{ secrets.DEPLOY_SECRET }}
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release only: not a stable version tag." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ -z "$DEPLOY_URL" && -z "$DEPLOY_SECRET" ]]; then
+            echo "::notice::Release only: deployment secrets are not configured."
+            exit 0
+          fi
+          : "${DEPLOY_URL:?Missing DEPLOY_URL}" "${DEPLOY_SECRET:?Missing DEPLOY_SECRET}"
+
+          payload=$(jq -cn --arg tag "$GITHUB_REF_NAME" --arg timestamp "$(date +%s)" '{tag: $tag, timestamp: $timestamp}')
+          signature=$(printf '%s' "$payload" | openssl dgst -sha256 -hmac "$DEPLOY_SECRET" -r | cut -d' ' -f1)
+          response=$(curl --proto '=https' --fail --silent --show-error --connect-timeout 10 --max-time 600 \
+            -H 'Content-Type: application/json' \
+            -H "X-Hub-Signature-256: sha256=$signature" \
+            --data-binary "$payload" "$DEPLOY_URL")
+          if [[ "$response" != "Deployed $GITHUB_REF_NAME" ]]; then
+            echo "::error::Unexpected deployment response. Check the webhook URL and server logs."
+            exit 1
+          fi
+          echo "$response" >> "$GITHUB_STEP_SUMMARY"

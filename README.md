@@ -801,6 +801,7 @@ git push origin v1.0.0
 5. 检查 `public/build/manifest.json` 存在，并确认没有 `public/hot`
 6. 将 `public/build` 打包为 `public-build-v1.0.0.tar.gz`
 7. 创建 GitHub Release 并上传构建附件
+8. 配置 Webhook 后，自动部署正式版本（见第 5 节）
 
 服务器不需要 Node.js、pnpm，也不需要克隆 `node_modules`。
 
@@ -883,30 +884,84 @@ GH_TOKEN=github_pat_xxx ./scripts/deploy.sh v1.0.0
 
 如果仓库是公开的，`gh` 也必须完成一次认证或配置 `GH_TOKEN`，否则 GitHub API 可能触发匿名调用频率限制。
 
-## 5. 若希望推送 tag 后服务器也自动更新
+## 5. 配置 Webhook 自动部署
 
-在 GitHub Actions 的 Release 步骤之后，增加一个 SSH 部署步骤，例如：
+配置一次后，推送正式版本（如 `v1.2.0`）即可。Release 附件上传成功后，独立的 `deploy` 作业向服务器发送带 HMAC-SHA256 签名的 HTTPS POST 请求，等待 `./scripts/deploy.sh v1.2.0` 成功退出。其他 `v*` 标签（如 `v1.2.0-rc.1`）只发布 Release。**请限制正式 tag 的创建和修改权限**，打 tag 可以触发生产代码执行和数据库迁移。
 
-```yaml
-- name: Deploy to server
-  uses: appleboy/ssh-action@v1
-  with:
-    host: ${{ secrets.SERVER_HOST }}
-    username: ${{ secrets.SERVER_USER }}
-    key: ${{ secrets.SERVER_SSH_KEY }}
-    script: |
-      cd /var/www/personal-ledger
-      ./scripts/deploy.sh ${{ github.ref_name }}
+### ① 安装服务配置
+
+以下命令适用于 Linux + systemd + adnanh/webhook 2.8.x。使用平时手动部署的非 root 账号，确认 `gh auth status` 正常、Git 拉取无需交互，且该账号能在项目目录执行部署脚本。服务单独监听 `127.0.0.1:9001`，无需开放公网端口或覆盖已有 webhook 服务。
+
+将本次改动推到 master 后，在服务器上提取配置文件。以下命令不会切换当前生产版本。
+
+```bash
+cd /var/www/personal-ledger
+git fetch origin master
+config=$(mktemp -d)
+git archive FETCH_HEAD scripts/webhook | tar -x -C "$config"
+cd "$config/scripts/webhook"
+
+sudo install -d -m 755 /etc/personal-ledger
+sudo install -m 644 hooks.yaml /etc/personal-ledger/
+sudo install -m 755 deploy.php /etc/personal-ledger/
+sudo install -m 644 personal-ledger-webhook@.service /etc/systemd/system/
 ```
 
-需要在 GitHub 仓库 Secrets 配置：
+如果项目目录或 `command -v webhook` 与模板不同，修改 `/etc/systemd/system/personal-ledger-webhook@.service` 的 `WorkingDirectory` 或 `ExecStart`。服务不加载登录 shell 的配置，按需在下面的环境文件中指定 `PATH`、`PHP_BIN` 等变量。
 
-- `SERVER_HOST`
-- `SERVER_USER`
-- `SERVER_SSH_KEY`
+### ② 配置密钥并启动
 
-如果不希望 Actions 直接登录服务器，也可以让服务器定时检查最新 tag 后执行 `scripts/deploy.sh`。
+用 `openssl rand -hex 32` 生成一次随机密钥，保存在密码管理器中。用下面的 `sudoedit` 在文件中写入一行 `DEPLOY_SECRET=生成的密钥`，保存退出。不要把密钥放进仓库或 URL。
 
+```bash
+sudo touch /etc/personal-ledger/webhook.env
+sudo chmod 600 /etc/personal-ledger/webhook.env
+sudoedit /etc/personal-ledger/webhook.env
+```
+
+启动服务并确认状态为 `active (running)`。
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now "personal-ledger-webhook@$USER.service"
+sudo systemctl status "personal-ledger-webhook@$USER.service"
+```
+
+更新配置或更换密钥后执行 `sudo systemctl restart "personal-ledger-webhook@$USER.service"`。不要移除 `-template`，webhook 需要它从环境变量读取密钥。
+
+### ③ 在 Nginx 的 HTTPS server 块中添加
+
+```nginx
+location = /hooks/deploy {
+    limit_except POST { deny all; }
+    client_max_body_size 1k;
+    proxy_pass http://127.0.0.1:9001;
+    proxy_read_timeout 610s;
+}
+```
+
+执行 `sudo nginx -t && sudo systemctl reload nginx`。将下面的域名替换为实际域名，未签名请求应返回 **403**，不会触发部署。
+
+```bash
+curl -i -H 'Content-Type: application/json' -d '{}' https://ledger.example.com/hooks/deploy
+```
+
+### ④ 配置 GitHub Actions
+
+在仓库 **Settings → Secrets and variables → Actions → New repository secret** 中添加：
+
+| Secret | 值 |
+| --- | --- |
+| `DEPLOY_URL` | `https://ledger.example.com/hooks/deploy`（换成实际域名，使用无重定向的 HTTPS 地址） |
+| `DEPLOY_SECRET` | 第 ② 步生成的密钥，仅填值 |
+
+两个 Secret 都未配置时保留手动部署，只配置一个时正式版本的部署作业会失败。下一次推送包含此工作流的正式 tag 后，查看 Actions 摘要中的 `Deployed v1.2.0`（版本号以实际为准）。
+
+### 故障排查
+
+- 服务只接受与服务器时间相差 5 分钟以内、且时间戳比上次更新的签名请求。确保服务器时钟同步。自动部署期间拒绝其他部署请求，请勿同时手动运行脚本。
+- 脚本失败或请求超过 10 分钟，Actions 会报错。超时后服务器可能仍在执行，先检查最近一次日志 `sudo tail -n 100 /var/lib/personal-ledger-webhook/last-deploy.log` 和服务状态 `sudo journalctl -u "personal-ledger-webhook@$USER.service" -n 50`。
+- 确认目标版本和服务器状态后，在 GitHub Actions 选择 **Re-run failed jobs** 重新签名并部署，无需重复打 tag。手动部署命令仍然可用。
 
 # 十五、多账本与协作权限
 
