@@ -122,11 +122,10 @@ function moveCategory(index: number, direction: -1 | 1) {
         <div class="space-y-6">
             <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p class="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted dark:text-[#8B8D85]">
-                        <Tags class="size-3.5" />
-                        Categories
-                    </p>
-                    <h1 class="text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] sm:text-[32px] dark:text-[#F2F1EB]">分类管理</h1>
+                    <h1 class="flex items-center gap-2 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] sm:text-[32px] dark:text-[#F2F1EB]">
+                        <Tags />
+                        分类管理
+                    </h1>
                     <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]">整理你的消费分类，让每一笔都能归到合适的位置。</p>
                 </div>
                 <Button v-if="canWrite" size="lg" @click="openCreate">
@@ -244,7 +243,7 @@ function moveCategory(index: number, direction: -1 | 1) {
         <Dialog
             :open="editorOpen"
             :title="editingCategory ? '编辑分类' : '新增分类'"
-            :description="editingCategory ? '修改分类的名称、图标和颜色。' : '为你的账本增加一个新的消费分类。'"
+            :description="editingCategory ? '修改分类的名称、图标和颜色。' : '添加一个新的消费分类。'"
             size="md"
             @update:open="editorOpen = $event"
         >

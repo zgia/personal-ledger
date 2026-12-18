@@ -109,7 +109,7 @@ const submit = () => {
                 </div>
 
                 <p class="mt-6 text-center text-xs leading-5 text-muted dark:text-[#A1A29B]">
-                    账本不开放公开注册，请联系管理员创建账户。
+                    暂不开放注册，请联系管理员创建账户。
                 </p>
             </div>
         </main>

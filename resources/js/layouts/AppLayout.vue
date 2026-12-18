@@ -1,21 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import {
-    ChartNoAxesCombined, LayoutDashboard, LogOut, Menu, Moon, Plus,
-    ReceiptText, Sun, Tags, X,
-} from '@lucide/vue';
-import { useTheme } from '@/composables/useTheme';
+import { ChartNoAxesCombined, LayoutDashboard, Menu, Plus, ReceiptText, Tags, X } from '@lucide/vue';
+import AccountMenu from '@/components/AccountMenu.vue';
 import type { PageProps } from '@/types';
 import FlashToast from '@/components/FlashToast.vue';
-import Button from '@/components/ui/Button.vue';
-import LedgerSwitcher from '@/components/LedgerSwitcher.vue';
 
 const page = usePage<PageProps>();
-const { isDark, toggleTheme } = useTheme();
 const mobileOpen = ref(false);
 
-const user = computed(() => page.props.auth.user);
 const canWrite = computed(() => page.props.currentLedger?.can_write ?? true);
 
 const navItems = [
@@ -38,7 +31,7 @@ watch(() => page.url, () => {
 
 <template>
     <div class="min-h-screen bg-[#FAF9F6] dark:bg-[#1E211E]">
-        <aside class="fixed inset-y-0 left-0 z-30 hidden w-[236px] flex-col border-r border-[#EAE8E1] bg-[#FAF9F6] px-5 pb-5 pt-7 lg:flex dark:border-[#383D38] dark:bg-[#1E211E]">
+        <aside class="fixed inset-y-0 left-0 z-30 hidden w-[236px] flex-col overflow-y-auto border-r border-[#EAE8E1] bg-[#FAF9F6] px-5 pb-5 pt-7 lg:flex dark:border-[#383D38] dark:bg-[#1E211E]">
             <div class="px-2">
                 <Link href="/dashboard" class="flex items-center gap-3">
                     <img :src="'/logo.png'" alt="" class="size-9 shrink-0 rounded-xl">
@@ -49,12 +42,8 @@ watch(() => page.url, () => {
                 </Link>
             </div>
 
-            <div class="mt-5 px-2">
-                <LedgerSwitcher />
-            </div>
-
-            <div class="mt-4 px-2">
-                <Link v-if="canWrite"
+            <div v-if="canWrite" class="mt-7 px-2">
+                <Link
                     href="/transactions/create"
                     class="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-sage-strong text-sm font-medium text-white transition hover:bg-[#58715C] dark:bg-[#718B75] dark:hover:bg-[#647D68] active:scale-[0.99]"
                 >
@@ -64,7 +53,6 @@ watch(() => page.url, () => {
             </div>
 
             <nav class="mt-8 flex flex-1 flex-col gap-1">
-                <p class="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted dark:text-[#A2A39B]">Menu</p>
                 <Link
                     v-for="item in navItems"
                     :key="item.href"
@@ -79,37 +67,7 @@ watch(() => page.url, () => {
                 </Link>
             </nav>
 
-            <div class="border-t border-[#EAE8E1] pt-4 dark:border-[#383D38]">
-                <div class="mb-3 flex items-center gap-3 px-2">
-                    <div class="flex size-8 items-center justify-center rounded-full bg-[#E5EAE1] text-xs font-semibold text-[#607A66] dark:bg-[#344238] dark:text-[#B7CFBB]">
-                        {{ user?.name?.slice(0, 1).toUpperCase() }}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-medium text-[#3C413B] dark:text-[#E2E1DA]">{{ user?.name }}</p>
-                        <p class="truncate text-[11px] text-muted dark:text-[#9B9C94]">@{{ user?.username }}</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1">
-                    <button
-                        type="button"
-                        class="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-xs text-muted dark:text-[#85877F] transition hover:bg-[#F0EEE8] hover:text-[#30352F] dark:hover:bg-[#2A2F2A] dark:hover:text-[#F2F1EB]"
-                        @click="toggleTheme"
-                    >
-                        <Sun v-if="isDark" class="size-3.5" />
-                        <Moon v-else class="size-3.5" />
-                        {{ isDark ? '浅色模式' : '深色模式' }}
-                    </button>
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        class="flex size-9 items-center justify-center rounded-lg text-[#95968F] transition hover:bg-[#FBECEA] hover:text-[#CB7770] dark:hover:bg-[#3D2B29]"
-                        title="退出登录"
-                    >
-                        <LogOut class="size-3.5" />
-                    </Link>
-                </div>
-            </div>
+            <AccountMenu />
         </aside>
 
         <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#EAE8E1] bg-[#FAF9F6]/95 px-4 backdrop-blur-sm lg:hidden dark:border-[#383D38] dark:bg-[#1E211E]/95">
@@ -135,15 +93,12 @@ watch(() => page.url, () => {
         >
             <div v-if="mobileOpen" class="fixed inset-0 z-50 lg:hidden">
                 <button class="absolute inset-0 h-full w-full bg-[#30352F]/25" aria-label="关闭菜单" @click="mobileOpen = false" />
-                <aside class="absolute inset-y-0 right-0 flex w-[280px] flex-col bg-[#FAF9F6] p-5 shadow-[-12px_0_40px_rgba(48,53,47,0.12)] dark:bg-[#1E211E]">
+                <aside class="absolute inset-y-0 right-0 flex w-[280px] flex-col overflow-y-auto bg-[#FAF9F6] p-5 shadow-[-12px_0_40px_rgba(48,53,47,0.12)] dark:bg-[#1E211E]">
                     <div class="flex items-center justify-between">
                         <p class="text-sm font-semibold">导航</p>
                         <button type="button" class="flex size-8 items-center justify-center rounded-lg text-[#898A83]" @click="mobileOpen = false">
                             <X class="size-4" />
                         </button>
-                    </div>
-                    <div class="mt-5">
-                        <LedgerSwitcher />
                     </div>
                     <div class="mt-4 grid grid-cols-2 gap-2">
                         <Link
@@ -163,28 +118,7 @@ watch(() => page.url, () => {
                         <Plus class="size-4" />
                         记一笔
                     </Link>
-                    <div class="mt-auto space-y-3 border-t border-[#EAE8E1] pt-4 dark:border-[#383D38]">
-                        <div class="flex items-center gap-3">
-                            <div class="flex size-8 items-center justify-center rounded-full bg-[#E5EAE1] text-xs font-semibold text-[#607A66] dark:bg-[#344238] dark:text-[#B7CFBB]">
-                                {{ user?.name?.slice(0, 1).toUpperCase() }}
-                            </div>
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-medium">{{ user?.name }}</p>
-                                <p class="truncate text-[11px] text-muted dark:text-[#9B9C94]">@{{ user?.username }}</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <Button variant="outline" size="sm" class="flex-1" @click="toggleTheme">
-                                <Sun v-if="isDark" class="size-3.5" />
-                                <Moon v-else class="size-3.5" />
-                                {{ isDark ? '浅色' : '深色' }}
-                            </Button>
-                            <Link href="/logout" method="post" as="button" class="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs text-[#CB7770]">
-                                <LogOut class="size-3.5" />
-                                退出
-                            </Link>
-                        </div>
-                    </div>
+                    <AccountMenu @ledger-changed="mobileOpen = false" />
                 </aside>
             </div>
         </Transition>

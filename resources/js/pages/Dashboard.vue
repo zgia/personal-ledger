@@ -42,11 +42,10 @@ function selectCategory(name: string) {
         <div class="space-y-6 sm:space-y-8">
             <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p class="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted dark:text-[#8B8D85]">
-                        <CalendarDays class="size-3.5" />
-                        {{ period.label }}
-                    </p>
-                    <h1 class="text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] sm:text-[32px] dark:text-[#F2F1EB]">消费概览</h1>
+                    <h1 class="flex items-center gap-2 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] max-[360px]:text-2xl sm:text-[32px] dark:text-[#F2F1EB]">
+                        <CalendarDays />
+                        消费概览 - {{ period.label }}
+                    </h1>
                     <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]">把日常摊开看看，心里会更有数。</p>
                 </div>
                 <Link v-if="canWrite" href="/transactions/create">

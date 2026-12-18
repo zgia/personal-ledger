@@ -23,7 +23,6 @@ defineProps<PageProps & {
                     <ArrowLeft class="size-3.5" />
                     返回账单
                 </Link>
-                <p class="text-xs font-medium uppercase tracking-[0.18em] text-muted dark:text-[#8EA090]">New entry</p>
                 <h1 class="mt-1.5 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] dark:text-[#F2F1EB]">记一笔消费</h1>
                 <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]">先记录，再慢慢整理。几秒钟就能完成。</p>
             </header>

@@ -138,11 +138,10 @@ watch(() => props.range, (range) => {
         <div class="space-y-6 sm:space-y-7">
             <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p class="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted dark:text-[#8B8D85]">
-                        <ChartNoAxesCombined class="size-3.5" />
-                        Statistics
-                    </p>
-                    <h1 class="text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] sm:text-[32px] dark:text-[#F2F1EB]">统计分析</h1>
+                    <h1 class="flex items-center gap-2 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] sm:text-[32px] dark:text-[#F2F1EB]">
+                        <ChartNoAxesCombined />
+                        统计分析
+                    </h1>
                     <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]">从日、月、年、项目和类目，重新认识自己的消费。</p>
                 </div>
                 <Badge variant="sage" class="w-fit px-3 py-1.5 text-xs">

@@ -135,23 +135,22 @@ function pageLinkLabel(label: string): string {
         <div class="space-y-5 sm:space-y-6">
             <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p class="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted dark:text-[#8B8D85]">
-                        <ReceiptText class="size-3.5" />
-                        Transactions
-                    </p>
-                    <h1 class="text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] sm:text-[32px] dark:text-[#F2F1EB]">账单记录</h1>
+                    <h1 class="flex items-center gap-2 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] sm:text-[32px] dark:text-[#F2F1EB]">
+                        <ReceiptText />
+                        账单记录
+                    </h1>
                     <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]">回看每一次花费，找到消费的节奏。</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <a :href="exportUrl()" class="inline-flex">
-                        <Button variant="outline">
+                        <Button variant="outline" size="lg">
                             <Download class="size-4" />
                             <span class="hidden sm:inline">导出 CSV</span>
                             <span class="sm:hidden">导出</span>
                         </Button>
                     </a>
                     <Link v-if="canWrite" href="/transactions/create">
-                        <Button>
+                        <Button size="lg">
                             <Plus class="size-4" />
                             记一笔
                         </Button>
@@ -296,7 +295,7 @@ function pageLinkLabel(label: string): string {
                 v-if="transactions.data.length === 0"
                 :icon="ReceiptText"
                 :title="hasActiveFilters ? '没有找到符合条件的记录' : '还没有消费记录'"
-                :description="hasActiveFilters ? '试试调整筛选条件，或者清空筛选重新查看全部账单。' : (canWrite ? '记下第一笔消费后，它会出现在这里。' : '当前账本还没有消费记录。')"
+                :description="hasActiveFilters ? '试试调整筛选条件，或者清空筛选重新查看全部账单。' : (canWrite ? '记下第一笔消费后，它会出现在这里。' : '暂时没有消费记录。')"
             >
                 <template #action>
                     <Button v-if="hasActiveFilters" variant="outline" @click="resetFilters">
