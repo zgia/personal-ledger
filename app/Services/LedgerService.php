@@ -35,11 +35,12 @@ class LedgerService
         return $ledger;
     }
 
-    public function createLedger(User $user, string $name): Ledger
+    public function createLedger(User $user, string $name, string $currency = 'EUR'): Ledger
     {
         $ledger = $user->ledgers()->create([
-            'name'       => trim($name),
-            'is_default' => ! $user->ledgers()->exists(),
+            'name'             => trim($name),
+            'default_currency' => $currency,
+            'is_default'       => ! $user->ledgers()->exists(),
         ]);
 
         LedgerMember::create([
@@ -80,7 +81,7 @@ class LedgerService
             ->orderBy('ledgers.id')->get()
             ->map(fn (Ledger $ledger): array => $this->serialize(
                 $ledger,
-                (string) $ledger->pivot->role,
+                (string) $ledger->getRelation('pivot')->role,
             ));
 
         return collect($owned->concat($shared)->all());
@@ -112,12 +113,13 @@ class LedgerService
     private function serialize(Ledger $ledger, string $role): array
     {
         return [
-            'id'        => $ledger->id,
-            'name'      => $ledger->name,
-            'is_default' => $ledger->is_default,
-            'role'      => $role,
-            'can_write' => in_array($role, [LedgerMember::ROLE_OWNER, LedgerMember::ROLE_EDITOR], true),
-            'owner'     => [
+            'id'               => $ledger->id,
+            'name'             => $ledger->name,
+            'default_currency' => $ledger->default_currency,
+            'is_default'       => $ledger->is_default,
+            'role'             => $role,
+            'can_write'        => in_array($role, [LedgerMember::ROLE_OWNER, LedgerMember::ROLE_EDITOR], true),
+            'owner'            => [
                 'id'       => $ledger->owner->id,
                 'name'     => $ledger->owner->name,
                 'username' => $ledger->owner->username,

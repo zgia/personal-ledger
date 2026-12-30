@@ -6,6 +6,7 @@ use App\Models\Ledger;
 use App\Models\LedgerMember;
 use App\Models\User;
 use App\Services\LedgerService;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,9 +16,7 @@ use Inertia\Response;
 
 class LedgerController extends Controller
 {
-    public function __construct(private readonly LedgerService $ledgers)
-    {
-    }
+    public function __construct(private readonly LedgerService $ledgers) {}
 
     public function index(Request $request): Response
     {
@@ -34,16 +33,30 @@ class LedgerController extends Controller
     {
         $user = $request->user();
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:80'],
+            'name'             => ['required', 'string', 'max:80'],
+            'default_currency' => ['sometimes', 'required', 'string', Rule::in(array_keys(Money::SYMBOLS))],
         ], [
-            'name.required' => '请填写账本名称。',
-            'name.max'      => '账本名称不能超过 80 个字符。',
+            'default_currency.in' => '请选择支持的货币。',
+            'name.required'       => '请填写账本名称。',
+            'name.max'            => '账本名称不能超过 80 个字符。',
         ]);
 
-        $ledger = $this->ledgers->createLedger($user, $data['name']);
+        $ledger = $this->ledgers->createLedger($user, $data['name'], $data['default_currency'] ?? 'EUR');
         $this->ledgers->select($user, $ledger->id);
 
         return back()->with('success', '新账本已创建并切换。');
+    }
+
+    public function update(Request $request, Ledger $ledger): RedirectResponse
+    {
+        $this->authorizeOwner($request->user(), $ledger);
+        $ledger->update($request->validate([
+            'default_currency' => ['required', 'string', Rule::in(array_keys(Money::SYMBOLS))],
+        ], [
+            'default_currency.in' => '请选择支持的货币。',
+        ]));
+
+        return back()->with('success', '默认货币已更新。');
     }
 
     public function switch(Request $request, Ledger $ledger): RedirectResponse

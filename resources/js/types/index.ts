@@ -7,6 +7,7 @@ export interface AuthUser {
 export interface LedgerSummary {
     id: number;
     name: string;
+    default_currency: string;
     is_default: boolean;
     role: 'owner' | 'editor' | 'viewer';
     can_write: boolean;
@@ -28,6 +29,7 @@ export interface TransactionItem {
     occurred_on: string;
     project: string;
     amount: number;
+    currency: string;
     remark: string | null;
     category_id: number;
     category: Category;
@@ -35,7 +37,7 @@ export interface TransactionItem {
 }
 
 export interface TransactionSummary {
-    total: number;
+    totals: Record<string, number>;
     count: number;
 }
 
@@ -57,6 +59,7 @@ export interface TransactionPagination {
 }
 
 export interface TransactionFilters {
+    currency?: string;
     from?: string;
     to?: string;
     category_id?: string;
@@ -76,6 +79,7 @@ export interface PageProps {
         error: string | null;
     };
     appName: string;
+    currencySymbols: Record<string, string>;
 }
 
 export interface DailyTotal {
@@ -109,6 +113,8 @@ export interface MonthComparison {
 }
 
 export interface DashboardProps extends PageProps {
+    currency: string;
+    currencies: string[];
     period: { start: string; end: string; label: string };
     summary: {
         monthTotal: number;

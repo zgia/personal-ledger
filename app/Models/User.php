@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Collection;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 
 class User extends Authenticatable
 {
@@ -34,6 +34,7 @@ class User extends Authenticatable
         ];
     }
 
+    /** @return HasMany<Ledger, $this> */
     public function ledgers(): HasMany
     {
         return $this->hasMany(Ledger::class);
@@ -44,6 +45,7 @@ class User extends Authenticatable
         return $this->hasMany(LedgerMember::class);
     }
 
+    /** @return BelongsToMany<Ledger, $this> */
     public function memberLedgers(): BelongsToMany
     {
         return $this->belongsToMany(Ledger::class, 'ledger_members')
@@ -58,7 +60,7 @@ class User extends Authenticatable
 
     public function accessibleLedgers(): Collection
     {
-        $owned = $this->ledgers()->get();
+        $owned  = $this->ledgers()->get();
         $shared = $this->memberLedgers()
             ->get()
             ->filter(fn (Ledger $ledger): bool => $ledger->user_id !== $this->id);

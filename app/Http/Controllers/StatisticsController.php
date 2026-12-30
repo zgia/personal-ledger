@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Ledger;
-use App\Models\Transaction;
 use App\Services\LedgerService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,25 +12,25 @@ class StatisticsController extends Controller
 {
     private const MAX_FILLED_PERIODS = 370;
 
-    public function __construct(private readonly LedgerService $ledgers)
-    {
-    }
+    public function __construct(private readonly LedgerService $ledgers) {}
 
     public function index(Request $request): Response
     {
-        $user                           = $request->user();
-        $ledger                         = $this->ledgers->currentFor($user);
+        $user       = $request->user();
+        $ledger     = $this->ledgers->currentFor($user);
+        $currencies = $ledger->currencies();
+        $currency   = in_array($request->query('currency'), $currencies, true)
+            ? $request->query('currency') : $ledger->default_currency;
+        $expenses                       = fn () => $ledger->transactions()->where('currency', $currency);
         $preset                         = (string) $request->query('preset', 'this_month');
         $from                           = (string) $request->query('from', '');
         $to                             = (string) $request->query('to', '');
         [$start, $end, $preset, $label] = $this->resolveRange($preset, $from, $to);
         $start                          = $start->startOfDay();
-        $end                            = $end->endOfDay();
+        $end                            = $end->startOfDay();
         $range                          = [$start->toDateString(), $end->toDateString()];
 
-        $base = fn () => DB::table('transactions')
-            ->where('transactions.ledger_id', $ledger->id)
-            ->whereNull('transactions.deleted_at')
+        $base = fn () => $expenses()->toBase()
             ->whereBetween('transactions.occurred_on', $range);
 
         $totalRow = $base()
@@ -81,19 +78,42 @@ class StatisticsController extends Controller
         }
 
         $monthlyTrend = [];
-        $firstExpense = Transaction::query()->where('ledger_id', $ledger->id)->min('occurred_on');
+        $firstExpense = $expenses()->min('occurred_on');
         $firstMonth   = $firstExpense > $range[0]
             ? CarbonImmutable::parse($firstExpense)->startOfMonth()
             : $start->startOfMonth();
 
         if ($count > 0 && $firstMonth->diffInMonths($end) < self::MAX_FILLED_PERIODS) {
             foreach ($firstMonth->monthsUntil($end) as $date) {
-                $month = $date->format('Y-m');
+                $month                = $date->format('Y-m');
                 $monthlyTrend[$month] = ['month' => $month, 'total' => 0, 'count' => 0];
             }
         }
 
+        $weeklyTrend = [];
+        $firstWeek   = ($preset === 'all' && $firstExpense > $range[0]
+            ? CarbonImmutable::parse($firstExpense)
+            : $start)->startOfWeek(CarbonImmutable::MONDAY);
+        $weekRow = fn (CarbonImmutable $monday): array => [
+            'from'  => max($range[0], $monday->toDateString()),
+            'to'    => min($range[1], $monday->addDays(6)->toDateString()),
+            'total' => 0,
+            'count' => 0,
+        ];
+
+        if ($count > 0 && $firstWeek->diffInWeeks($end) < self::MAX_FILLED_PERIODS) {
+            foreach ($firstWeek->weeksUntil($end) as $monday) {
+                $weeklyTrend[$monday->toDateString()] = $weekRow($monday);
+            }
+        }
+
         foreach ($dailyRows as $date => $row) {
+            $monday = CarbonImmutable::parse($date)->startOfWeek(CarbonImmutable::MONDAY);
+            $week   = $monday->toDateString();
+            $weeklyTrend[$week] ??= $weekRow($monday);
+            $weeklyTrend[$week]['total'] += $row['total'];
+            $weeklyTrend[$week]['count'] += $row['count'];
+
             $month = substr($date, 0, 7);
             $monthlyTrend[$month] ??= ['month' => $month, 'total' => 0, 'count' => 0];
             $monthlyTrend[$month]['total'] += $row['total'];
@@ -141,19 +161,24 @@ class StatisticsController extends Controller
                 'to'     => $end->toDateString(),
                 'label'  => $label,
             ],
-            'summary' => [
+            'currency'   => $currency,
+            'currencies' => $currencies,
+            'summary'    => [
                 'total'                 => $total,
                 'count'                 => $count,
                 'spendingDays'          => $spendingDays,
                 'averagePerDay'         => $spendingDays > 0 ? (int) round($total / $spendingDays) : 0,
-                'averagePerTransaction' => $count > 0 ? (int) round($total / $count) : 0,
+                'averagePerTransaction' => $count        > 0 ? (int) round($total / $count) : 0,
                 'days'                  => $days,
             ],
             'comparison' => [
                 'current'  => $total,
-                'previous' => $this->previousPeriodTotal($ledger, $start, $end),
+                'previous' => (int) $expenses()
+                    ->whereBetween('occurred_on', [$start->subDays($days)->toDateString(), $start->subDay()->toDateString()])
+                    ->sum('amount'),
             ],
             'dailyTrend'         => $dailyTrend,
+            'weeklyTrend'        => array_values($weeklyTrend),
             'monthlyTrend'       => array_values($monthlyTrend),
             'categoryBreakdown'  => $categoryBreakdown,
             'projectBreakdown'   => $projectBreakdown,
@@ -165,9 +190,19 @@ class StatisticsController extends Controller
 
     private function resolveRange(string $preset, string $from, string $to): array
     {
-        $today = CarbonImmutable::today();
+        $today  = CarbonImmutable::today();
+        $monday = $today->startOfWeek(CarbonImmutable::MONDAY);
+        if ($preset === 'last_week') {
+            $monday = $monday->subWeek();
+        }
 
         return match ($preset) {
+            'this_week', 'last_week' => [
+                $monday,
+                $monday->addDays(6),
+                $preset,
+                $preset === 'last_week' ? '上周' : '本周',
+            ],
             'last_month' => [
                 $today->subMonthNoOverflow()->startOfMonth(),
                 $today->subMonthNoOverflow()->endOfMonth(),
@@ -229,18 +264,5 @@ class StatisticsController extends Controller
         } catch (\Throwable) {
             return null;
         }
-    }
-
-    private function previousPeriodTotal(Ledger $ledger, CarbonImmutable $start, CarbonImmutable $end): int
-    {
-        $days          = $start->diffInDays($end) + 1;
-        $previousEnd   = $start->subDay();
-        $previousStart = $previousEnd->subDays($days - 1);
-
-        return (int) DB::table('transactions')
-            ->where('ledger_id', $ledger->id)
-            ->whereNull('deleted_at')
-            ->whereBetween('occurred_on', [$previousStart->toDateString(), $previousEnd->toDateString()])
-            ->sum('amount');
     }
 }

@@ -23,6 +23,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/ledgers', [LedgerController::class, 'index'])->name('ledgers.index');
     Route::post('/ledgers', [LedgerController::class, 'store'])->name('ledgers.store');
     Route::post('/ledgers/{ledger}/switch', [LedgerController::class, 'switch'])->name('ledgers.switch');
+    Route::patch('/ledgers/{ledger}', [LedgerController::class, 'update'])->name('ledgers.update');
     Route::get('/ledgers/{ledger}', [LedgerController::class, 'show'])->name('ledgers.show');
     Route::post('/ledgers/{ledger}/members', [LedgerController::class, 'storeMember'])->name('ledgers.members.store');
     Route::delete('/ledgers/{ledger}/members/{memberUser}', [LedgerController::class, 'destroyMember'])->name('ledgers.members.destroy');

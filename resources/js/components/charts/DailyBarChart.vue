@@ -4,12 +4,13 @@ import type { ComposeOption } from 'echarts/core';
 import type { BarSeriesOption } from 'echarts/charts';
 import type { GridComponentOption, TooltipComponentOption } from 'echarts/components';
 import ChartBase from './ChartBase.vue';
-import { formatMoney } from '@/lib/utils';
+import { formatMoney, parseDate } from '@/lib/utils';
 
 const props = withDefaults(
     defineProps<{
         data: { date: string; total: number; count?: number }[];
         height?: number;
+        symbol: string;
         xMode?: 'day' | 'date';
     }>(),
     {
@@ -30,12 +31,12 @@ const option = computed<
             if (!first) return '';
             const item = props.data[first.dataIndex];
             if (!item) return '';
-            const date = new Date(`${item.date}T00:00:00`).toLocaleDateString('zh-CN', {
+            const date = parseDate(item.date)?.toLocaleDateString('zh-CN', {
                 month: 'long',
                 day: 'numeric',
                 weekday: 'short',
             });
-            return `<div style="font-weight:600;margin-bottom:4px">${date}</div><div>${formatMoney(item.total)}${item.count !== undefined ? ` · ${item.count} 笔` : ''}</div>`;
+            return `<div style="font-weight:600;margin-bottom:4px">${date}</div><div>${formatMoney(item.total, props.symbol)}${item.count !== undefined ? ` · ${item.count} 笔` : ''}</div>`;
         },
     },
     xAxis: {
@@ -59,8 +60,8 @@ const option = computed<
             fontSize: 11,
             formatter: (value: number) =>
                 value >= 1000
-                    ? `€${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k`
-                    : `€${value}`,
+                    ? `${props.symbol}${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k`
+                    : `${props.symbol}${value}`,
         },
     },
     series: [

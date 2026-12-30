@@ -43,6 +43,8 @@ defineProps<
             </header>
 
             <TransactionForm
+                :key="currentLedger?.id"
+                :currency="currentLedger!.default_currency"
                 :categories="categories"
                 :project-suggestions="projectSuggestions"
                 :initial="initial"

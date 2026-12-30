@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { BookOpen, Check, ChevronDown, Plus, Settings2 } from '@lucide/vue';
+import CurrencySelect from '@/components/CurrencySelect.vue';
 import type { LedgerSummary, PageProps } from '@/types';
 
 const emit = defineEmits<{ changed: [] }>();
@@ -9,6 +10,7 @@ const page = usePage<PageProps>();
 const open = ref(false);
 const creating = ref(false);
 const newName = ref('');
+const currency = ref('EUR');
 
 const current = computed(() => page.props.currentLedger);
 const ledgers = computed(() => page.props.ledgers);
@@ -33,11 +35,12 @@ function create() {
 
     router.post(
         '/ledgers',
-        { name },
+        { name, default_currency: currency.value },
         {
             preserveScroll: true,
             onSuccess: () => {
                 newName.value = '';
+                currency.value = 'EUR';
                 creating.value = false;
                 emit('changed');
             },
@@ -77,7 +80,9 @@ function create() {
                 @click="choose(ledger)"
             >
                 <span class="min-w-0 flex-1">
-                    <span class="block truncate font-medium">{{ ledger.name }}</span>
+                    <span class="block truncate font-medium"
+                        >{{ ledger.name }} · {{ ledger.default_currency }}</span
+                    >
                     <span
                         v-if="ledger.owner.id !== page.props.auth.user?.id"
                         class="block truncate text-[10px] text-muted"
@@ -89,7 +94,7 @@ function create() {
             </button>
 
             <div class="mt-1 border-t border-line p-1 pt-1.5">
-                <form v-if="creating" class="flex gap-1.5" @submit.prevent="create">
+                <form v-if="creating" class="grid gap-1.5" @submit.prevent="create">
                     <input
                         v-model="newName"
                         class="h-8 min-w-0 flex-1 rounded-lg border border-[#D8D6CE] bg-transparent px-2 text-xs outline-none focus:border-[#718B75] dark:border-[#4A504A]"
@@ -98,6 +103,7 @@ function create() {
                         maxlength="80"
                         autofocus
                     />
+                    <CurrencySelect v-model="currency" class="h-8 text-xs" />
                     <button
                         type="submit"
                         class="rounded-lg bg-sage-strong px-2.5 text-xs font-medium text-white"

@@ -5,21 +5,13 @@ export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
 
-export function formatMoney(cents: number, options: { compact?: boolean } = {}): string {
-    const value = cents / 100;
+const decimal = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+});
 
-    if (options.compact && Math.abs(value) >= 10000) {
-        return `€${(value / 1000).toFixed(1)}k`;
-    }
-
-    return new Intl.NumberFormat('en-IE', {
-        style: 'currency',
-        currency: 'EUR',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    })
-        .format(value)
-        .replace('€', '€');
+export function formatMoney(cents: number, symbol: string): string {
+    return (cents < 0 ? '-' : '') + symbol + decimal.format(Math.abs(cents) / 100);
 }
 
 export function formatAmountInput(cents: number): string {

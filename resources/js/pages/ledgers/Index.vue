@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { BookOpen, Check, Plus, Settings2, Users } from '@lucide/vue';
+import CurrencySelect from '@/components/CurrencySelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
@@ -16,7 +17,7 @@ defineProps<
 >();
 
 const page = usePage<PageProps>();
-const createForm = useForm({ name: '' });
+const createForm = useForm({ name: '', default_currency: 'EUR' });
 
 const roleLabel = (ledger: LedgerSummary) => {
     if (ledger.owner.id === page.props.auth.user?.id) return '我的账本';
@@ -65,6 +66,7 @@ function switchLedger(ledger: LedgerSummary) {
                         maxlength="80"
                         class="min-w-0 flex-1"
                     />
+                    <CurrencySelect v-model="createForm.default_currency" />
                     <Button
                         type="submit"
                         :disabled="createForm.processing || !createForm.name.trim()"
@@ -73,9 +75,11 @@ function switchLedger(ledger: LedgerSummary) {
                         新建账本
                     </Button>
                 </form>
-                <p v-if="createForm.errors.name" class="mt-2 text-xs text-[#C56F68]">{{
-                    createForm.errors.name
-                }}</p>
+                <p
+                    v-if="createForm.errors.name || createForm.errors.default_currency"
+                    class="mt-2 text-xs text-[#C56F68]"
+                    >{{ createForm.errors.name || createForm.errors.default_currency }}</p
+                >
             </Card>
 
             <div class="grid gap-3">
@@ -93,6 +97,7 @@ function switchLedger(ledger: LedgerSummary) {
                                         class="truncate text-sm font-semibold text-[#3C413B] dark:text-[#E2E1DA]"
                                         >{{ ledger.name }}</h2
                                     >
+                                    <Badge>{{ ledger.default_currency }}</Badge>
                                     <Badge v-if="ledger.id === currentId" variant="sage"
                                         ><Check class="size-3" />当前账本</Badge
                                     >
@@ -121,7 +126,7 @@ function switchLedger(ledger: LedgerSummary) {
                             >
                                 <Button size="sm" variant="secondary">
                                     <Users class="size-3.5" />
-                                    授权管理
+                                    设置与授权
                                 </Button>
                             </Link>
                         </div>

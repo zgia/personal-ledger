@@ -2,39 +2,35 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Transaction;
 use App\Services\LedgerService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly LedgerService $ledgers)
-    {
-    }
+    public function __construct(private readonly LedgerService $ledgers) {}
 
     public function index(Request $request): Response
     {
         $user       = $request->user();
         $ledger     = $this->ledgers->currentFor($user);
+        $currencies = $ledger->currencies();
+        $currency   = in_array($request->query('currency'), $currencies, true)
+            ? $request->query('currency') : $ledger->default_currency;
+        $expenses   = fn () => $ledger->transactions()->where('currency', $currency);
         $today      = CarbonImmutable::today();
         $monthStart = $today->startOfMonth();
         $monthEnd   = $today->endOfMonth();
         $range      = [$monthStart->toDateString(), $monthEnd->toDateString()];
 
-        $monthStats = DB::table('transactions')
-            ->where('ledger_id', $ledger->id)
-            ->whereNull('deleted_at')
+        $monthStats = $expenses()->toBase()
             ->whereBetween('occurred_on', $range)
             ->selectRaw('COALESCE(SUM(amount), 0) as total, COUNT(*) as count')
             ->first();
 
-        $todayTotal = (int) DB::table('transactions')
-            ->where('ledger_id', $ledger->id)
-            ->whereNull('deleted_at')
+        $todayTotal = (int) $expenses()->toBase()
             ->whereDate('occurred_on', $today->toDateString())
             ->sum('amount');
 
@@ -43,9 +39,7 @@ class DashboardController extends Controller
         $elapsedDays  = $today->day;
         $dailyAverage = $elapsedDays > 0 ? (int) round($monthTotal / $elapsedDays) : 0;
 
-        $dailyRows = DB::table('transactions')
-            ->where('ledger_id', $ledger->id)
-            ->whereNull('deleted_at')
+        $dailyRows = $expenses()->toBase()
             ->whereBetween('occurred_on', $range)
             ->selectRaw('occurred_on, SUM(amount) as total, COUNT(*) as count')
             ->groupBy('occurred_on')
@@ -71,10 +65,8 @@ class DashboardController extends Controller
             })
             ->values();
 
-        $categoryTotals = DB::table('transactions')
+        $categoryTotals = $expenses()->toBase()
             ->join('categories', 'categories.id', '=', 'transactions.category_id')
-            ->where('transactions.ledger_id', $ledger->id)
-            ->whereNull('transactions.deleted_at')
             ->whereBetween('transactions.occurred_on', $range)
             ->groupBy('categories.id', 'categories.name', 'categories.icon', 'categories.color')
             ->selectRaw('categories.id as category_id, categories.name, categories.icon, categories.color, SUM(transactions.amount) as total, COUNT(*) as count')
@@ -96,8 +88,7 @@ class DashboardController extends Controller
             ->values();
 
         $recentTransactions = [];
-        foreach (Transaction::query()
-            ->where('ledger_id', $ledger->id)
+        foreach ($expenses()
             ->with('category')
             ->orderByDesc('occurred_on')
             ->orderByDesc('id')
@@ -108,6 +99,7 @@ class DashboardController extends Controller
                 'occurred_on' => substr((string) $transaction->occurred_on, 0, 10),
                 'project'     => $transaction->project,
                 'amount'      => $transaction->amount,
+                'currency'    => $transaction->currency,
                 'remark'      => $transaction->remark,
                 'category_id' => $transaction->category_id,
                 'category'    => [
@@ -121,7 +113,7 @@ class DashboardController extends Controller
             ];
         }
 
-        $hasAnyTransactions = Transaction::query()->where('ledger_id', $ledger->id)->exists();
+        $hasAnyTransactions = $expenses()->exists();
 
         return Inertia::render('Dashboard', [
             'period' => [
@@ -129,7 +121,9 @@ class DashboardController extends Controller
                 'end'   => $monthEnd->toDateString(),
                 'label' => $monthStart->format('Y年n月'),
             ],
-            'summary' => [
+            'currency'   => $currency,
+            'currencies' => $currencies,
+            'summary'    => [
                 'monthTotal'   => $monthTotal,
                 'todayTotal'   => $todayTotal,
                 'dailyAverage' => $dailyAverage,

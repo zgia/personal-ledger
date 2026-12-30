@@ -12,8 +12,10 @@ class LedgerMember extends Model
     /** @use HasFactory<LedgerMemberFactory> */
     use HasFactory;
 
-    public const ROLE_OWNER  = 'owner';
+    public const ROLE_OWNER = 'owner';
+
     public const ROLE_EDITOR = 'editor';
+
     public const ROLE_VIEWER = 'viewer';
 
     protected $fillable = [
@@ -27,6 +29,7 @@ class LedgerMember extends Model
         return $this->belongsTo(Ledger::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

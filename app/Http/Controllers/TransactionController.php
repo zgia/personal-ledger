@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\Transaction;
 use App\Models\Ledger;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Services\LedgerService;
 use App\Support\Money;
@@ -12,7 +12,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,9 +22,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TransactionController extends Controller
 {
-    public function __construct(private readonly LedgerService $ledgers)
-    {
-    }
+    public function __construct(private readonly LedgerService $ledgers) {}
 
     private function writableLedger(User $user): Ledger
     {
@@ -72,25 +72,18 @@ class TransactionController extends Controller
         }
         $datesOnPage = array_values(array_unique($datesOnPage));
 
+        $totals = fn () => $this->filteredQuery($ledger, $filters)->toBase()->reorder()
+            ->selectRaw('currency, SUM(amount) as total, COUNT(*) as count')
+            ->groupBy('currency');
+
         $dailyTotals = empty($datesOnPage)
             ? []
-            : $this->filteredQuery($ledger, $filters)
-                ->toBase()
-                ->whereIn('occurred_on', $datesOnPage)
-                ->selectRaw('occurred_on, SUM(amount) as total, COUNT(*) as count')
+            : $totals()->whereIn('occurred_on', $datesOnPage)
+                ->addSelect('occurred_on')
                 ->groupBy('occurred_on')
                 ->get()
-                ->mapWithKeys(fn (object $row): array => [
-                    substr((string) $row->occurred_on, 0, 10) => [
-                        'total' => (int) $row->total,
-                        'count' => (int) $row->count,
-                    ],
-                ]);
-
-        $filteredTotal = $this->filteredQuery($ledger, $filters)
-            ->toBase()
-            ->selectRaw('COALESCE(SUM(amount), 0) as total, COUNT(*) as count')
-            ->first();
+                ->groupBy('occurred_on')
+                ->map(fn (Collection $rows) => $this->summarize($rows));
 
         return Inertia::render('transactions/Index', [
             'transactions' => $transactions,
@@ -98,11 +91,18 @@ class TransactionController extends Controller
             'categories'   => $this->categoriesForLedger($ledger),
             'canWrite'     => $this->ledgers->canWrite($user, $ledger),
             'dailyTotals'  => $dailyTotals,
-            'summary'      => [
-                'total' => (int) ($filteredTotal->total ?? 0),
-                'count' => (int) ($filteredTotal->count ?? 0),
-            ],
+            'summary'      => $this->summarize($totals()->get()),
+            'currencies'   => $ledger->currencies(),
         ]);
+    }
+
+    private function summarize(Collection $rows): array
+    {
+        return [
+            'count'  => $rows->sum(fn (object $row): int => $row->count),
+            'total'  => $rows->count() > 1 ? null : ($rows->first()->total ?? 0),
+            'totals' => $rows->pluck('total', 'currency'),
+        ];
     }
 
     public function create(Request $request): Response
@@ -122,7 +122,7 @@ class TransactionController extends Controller
                 $initial = [
                     'project'     => $source->project,
                     'category_id' => $source->category_id,
-                    'amount'      => Money::toDecimalString($source->amount),
+                    'amount'      => $source->currency === $ledger->default_currency ? Money::toDecimalString($source->amount) : '',
                     'remark'      => $source->remark ?? '',
                 ];
             }
@@ -145,6 +145,7 @@ class TransactionController extends Controller
             Transaction::create([
                 'user_id'   => $user->id,
                 'ledger_id' => $ledger->id,
+                'currency'  => $ledger->default_currency,
                 ...$this->validatedTransaction($request, $ledger),
             ]);
         }, 3);
@@ -235,15 +236,16 @@ class TransactionController extends Controller
         return response()->streamDownload(function () use ($transactions) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['日期', '项目', '金额', '类目', '备注']);
+            fputcsv($handle, ['日期', '项目', '金额', '类目', '备注', '币种']);
 
             foreach ($transactions as $transaction) {
                 fputcsv($handle, [
                     $transaction->occurred_on->format('Y-m-d'),
                     $transaction->project,
-                    Money::format($transaction->amount),
+                    Money::format($transaction->amount, $transaction->currency),
                     $transaction->category?->name ?? '',
                     $transaction->remark          ?? '',
+                    $transaction->currency,
                 ]);
             }
 
@@ -255,6 +257,7 @@ class TransactionController extends Controller
 
     private function normalizeFilters(Request $request): array
     {
+        $request->validate(['currency' => ['nullable', 'string', Rule::in(array_keys(Money::SYMBOLS))]]);
         $sort = (string) $request->query('sort', 'date_desc');
         if (! in_array($sort, ['date_desc', 'date_asc', 'amount_desc', 'amount_asc'], true)) {
             $sort = 'date_desc';
@@ -266,6 +269,7 @@ class TransactionController extends Controller
             : '';
 
         return [
+            'currency'    => (string) $request->query('currency', ''),
             'from'        => $this->validDate((string) $request->query('from', '')),
             'to'          => $this->validDate((string) $request->query('to', '')),
             'category_id' => $categoryId,
@@ -277,6 +281,10 @@ class TransactionController extends Controller
     private function filteredQuery(Ledger $ledger, array $filters): Builder
     {
         $query = Transaction::query()->where('transactions.ledger_id', $ledger->id);
+
+        if ($filters['currency'] !== '') {
+            $query->where('currency', $filters['currency']);
+        }
 
         if ($filters['from'] !== '') {
             $query->whereDate('occurred_on', '>=', $filters['from']);
@@ -325,7 +333,14 @@ class TransactionController extends Controller
             'category_id.required'    => '请选择类目。',
         ]);
 
-        $cents = Money::parseToCents($validated['amount']);
+        $currency = $existing?->currency ?? $ledger->default_currency;
+        if ($request->input('expected_currency', $currency) !== $currency) {
+            throw ValidationException::withMessages([
+                'amount' => "账本默认货币已改为 {$currency}，请核对金额后重新保存。",
+            ]);
+        }
+
+        $cents = Money::parseToCents($validated['amount'], $currency);
         if ($cents === null || $cents <= 0) {
             throw ValidationException::withMessages([
                 'amount' => '请输入大于 0 的金额，最多保留两位小数。',
@@ -451,6 +466,7 @@ class TransactionController extends Controller
             'id'          => $last->id,
             'project'     => $last->project,
             'amount'      => $last->amount,
+            'currency'    => $last->currency,
             'remark'      => $last->remark,
             'category_id' => $last->category_id,
             'category'    => [
@@ -469,6 +485,7 @@ class TransactionController extends Controller
             'occurred_on' => substr((string) $transaction->occurred_on, 0, 10),
             'project'     => $transaction->project,
             'amount'      => $transaction->amount,
+            'currency'    => $transaction->currency,
             'remark'      => $transaction->remark,
             'category_id' => $transaction->category_id,
             'category'    => [

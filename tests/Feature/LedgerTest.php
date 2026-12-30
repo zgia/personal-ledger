@@ -294,4 +294,44 @@ class LedgerTest extends TestCase
         $this->assertSame($category->id, $loaded->category->id);
     }
 
+    public function test_only_owner_sets_currency_and_changes_apply_to_new_records_only(): void
+    {
+        $owner = User::factory()->create();
+        $editor = User::factory()->create();
+        $this->assertSame('EUR', $owner->ledgers()->sole()->default_currency);
+        $this->actingAs($owner)->post('/ledgers', ['name' => '家庭', 'default_currency' => 'XYZ'])
+            ->assertSessionHasErrors('default_currency');
+        $this->post('/ledgers', ['name' => '家庭', 'default_currency' => 'CNY'])->assertRedirect();
+        $ledger = $owner->ledgers()->where('name', '家庭')->sole();
+        $url = "/ledgers/{$ledger->id}";
+        $this->patch($url, ['default_currency' => 'BAD'])->assertSessionHasErrors('default_currency');
+        $this->post("$url/members", ['username' => $editor->username, 'role' => LedgerMember::ROLE_EDITOR]);
+        $this->actingAs($editor)->post("$url/switch");
+        $this->patch($url, ['default_currency' => 'USD'])->assertNotFound();
+        $this->get('/transactions/create')->assertInertia(fn (Assert $page) => $page
+            ->where('currentLedger.default_currency', 'CNY'));
+        $data = [
+            'occurred_on' => '2026-12-17',
+            'project' => '咖啡',
+            'category_id' => $ledger->categories()->firstOrFail()->id,
+            'amount' => '12.50',
+            'currency' => 'USD',
+        ];
+        $this->post('/transactions', $data)->assertRedirect('/transactions');
+        $old = $ledger->transactions()->sole();
+        $this->assertSame('CNY', $old->currency);
+
+        $this->actingAs($owner)->patch($url, ['default_currency' => 'HKD'])->assertRedirect();
+        $this->post('/transactions', ['expected_currency' => 'CNY'] + $data)->assertSessionHasErrors('amount');
+        $this->put("/transactions/{$old->id}", ['amount' => '¥10.00'] + $data)->assertSessionHasNoErrors();
+        $this->assertSame('CNY', $old->fresh()->currency);
+        $this->assertSame(1000, $old->fresh()->amount);
+        $this->get("/transactions/create?copy={$old->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('initial.amount', ''));
+        $this->post('/transactions', $data)->assertRedirect('/transactions');
+        $this->assertSame('HKD', $ledger->transactions()->latest('id')->firstOrFail()->currency);
+        $log = AuditLog::where('auditable_type', Ledger::class)->where('action', 'updated')->sole();
+        $this->assertSame('CNY', $log->before['default_currency']);
+        $this->assertSame('HKD', $log->after['default_currency']);
+    }
 }

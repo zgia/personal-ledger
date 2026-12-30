@@ -46,6 +46,7 @@ defineProps<
             </header>
 
             <TransactionForm
+                :currency="transaction.currency"
                 :categories="categories"
                 :project-suggestions="projectSuggestions"
                 :initial="{

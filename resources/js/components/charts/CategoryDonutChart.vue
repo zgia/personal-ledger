@@ -10,6 +10,7 @@ const props = withDefaults(
     defineProps<{
         data: { name: string; total: number; color: string; percentage: number }[];
         height?: number;
+        symbol: string;
         selected?: string;
     }>(),
     {
@@ -26,7 +27,7 @@ const option = computed<ComposeOption<PieSeriesOption | TooltipComponentOption>>
         formatter: (params: any) => {
             const item = props.data[params.dataIndex];
             return item
-                ? `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(item.name)}</div><div>${formatMoney(item.total)} · ${item.percentage}%</div>`
+                ? `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(item.name)}</div><div>${formatMoney(item.total, props.symbol)} · ${item.percentage}%</div>`
                 : '';
         },
     },

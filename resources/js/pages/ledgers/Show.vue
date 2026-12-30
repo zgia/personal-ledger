@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ArrowLeft, Crown, Eye, PencilLine, Trash2, UserPlus } from '@lucide/vue';
+import CurrencySelect from '@/components/CurrencySelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
@@ -18,10 +19,12 @@ interface MemberItem {
 
 const props = defineProps<
     PageProps & {
-        ledger: { id: number; name: string; user_id: number };
+        ledger: { id: number; name: string; user_id: number; default_currency: string };
         members: MemberItem[];
     }
 >();
+
+const settings = useForm({ default_currency: props.ledger.default_currency });
 
 const form = useForm({
     username: '',
@@ -48,7 +51,7 @@ function roleLabel(role: MemberItem['role']) {
 </script>
 
 <template>
-    <Head :title="`${ledger.name} · 授权`" />
+    <Head :title="`${ledger.name} · 设置与授权`" />
     <AppLayout>
         <div class="mx-auto max-w-3xl space-y-6">
             <Link
@@ -60,13 +63,39 @@ function roleLabel(role: MemberItem['role']) {
             </Link>
 
             <header>
-                <p class="text-xs font-medium uppercase tracking-[0.18em] text-muted">Sharing</p>
+                <p class="text-xs font-medium uppercase tracking-[0.18em] text-muted">Settings</p>
                 <h1
                     class="mt-1.5 text-[28px] font-semibold tracking-[-0.04em] text-[#30352F] dark:text-[#F2F1EB]"
                     >{{ ledger.name }}</h1
                 >
-                <p class="mt-1.5 text-sm text-muted">通过用户名直接授权，不需要对方确认。</p>
+                <p class="mt-1.5 text-sm text-muted">管理账本的默认货币和成员权限。</p>
             </header>
+
+            <Card>
+                <h2 class="text-sm font-semibold text-[#3C413B] dark:text-[#E2E1DA]">默认货币</h2>
+                <p class="mt-1.5 text-xs text-muted"
+                    >所有成员的新消费使用此货币。已有消费保留原币种，统计按币种分开计算。</p
+                >
+                <form
+                    class="mt-4 flex flex-wrap gap-3"
+                    @submit.prevent="
+                        settings.patch(`/ledgers/${ledger.id}`, { preserveScroll: true })
+                    "
+                >
+                    <CurrencySelect v-model="settings.default_currency" class="flex-1" />
+                    <Button
+                        type="submit"
+                        :disabled="
+                            settings.processing ||
+                            settings.default_currency === ledger.default_currency
+                        "
+                        >保存</Button
+                    >
+                </form>
+                <p v-if="settings.errors.default_currency" class="mt-2 text-xs text-[#C56F68]">{{
+                    settings.errors.default_currency
+                }}</p>
+            </Card>
 
             <Card>
                 <h2 class="text-sm font-semibold text-[#3C413B] dark:text-[#E2E1DA]">添加成员</h2>
@@ -80,7 +109,7 @@ function roleLabel(role: MemberItem['role']) {
                         class="h-10 rounded-xl border border-control-line bg-white px-3 text-sm outline-none focus:border-[#718B75] dark:border-[#3C423C] dark:bg-[#272B27] dark:text-[#F2F1EB]"
                     >
                         <option value="viewer">只读查看</option>
-                        <option value="editor">参与记账（全部权限）</option>
+                        <option value="editor">参与记账</option>
                     </select>
                     <Button type="submit" :disabled="form.processing || !form.username.trim()">
                         <UserPlus class="size-4" />

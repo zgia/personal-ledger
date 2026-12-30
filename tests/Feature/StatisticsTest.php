@@ -180,4 +180,88 @@ class StatisticsTest extends TestCase
                 ->where('summary.spendingDays', 0)
                 ->where('summary.averagePerDay', 0));
     }
+
+    public function test_natural_weeks_run_monday_through_sunday_across_new_year(): void
+    {
+        $this->travelTo(CarbonImmutable::create(2027, 1, 3, 12));
+        foreach (['2026-12-20' => 800, '2026-12-21' => 100, '2026-12-27' => 200,
+            '2026-12-28' => 300, '2027-01-03' => 400, '2027-01-04' => 500] as $date => $amount) {
+            Transaction::factory()->create([
+                'user_id' => $this->user->id,
+                'category_id' => $this->category->id,
+                'amount' => $amount,
+                'occurred_on' => $date,
+            ]);
+        }
+
+        $this->actingAs($this->user)->get('/statistics?preset=this_week')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('range.from', '2026-12-28')
+                ->where('range.to', '2027-01-03')
+                ->where('summary.days', 7)
+                ->where('summary.total', 700)
+                ->where('comparison.previous', 300)
+                ->has('dailyTrend', 7)
+                ->has('weeklyTrend', 1)
+                ->where('weeklyTrend.0.total', 700)
+                ->where('weeklyTrend.0.count', 2));
+
+        $this->get('/statistics?preset=last_week')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('range.from', '2026-12-21')
+                ->where('range.to', '2026-12-27')
+                ->where('summary.total', 300)
+                ->where('comparison.previous', 800));
+
+        $this->get('/statistics?preset=custom&from=2026-12-27&to=2027-01-18')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('weeklyTrend', 5)
+                ->where('weeklyTrend.0.from', '2026-12-27')
+                ->where('weeklyTrend.0.total', 200)
+                ->where('weeklyTrend.1.total', 700)
+                ->where('weeklyTrend.2.total', 500)
+                ->where('weeklyTrend.3.count', 0)
+                ->where('weeklyTrend.4.to', '2027-01-18'));
+    }
+
+    public function test_reports_and_transaction_totals_keep_currencies_separate(): void
+    {
+        $this->user->ledgers()->sole()->update(['default_currency' => 'CNY']);
+        foreach (['CNY' => 2500, 'EUR' => 400] as $currency => $amount) {
+            Transaction::factory()->create([
+                'user_id' => $this->user->id,
+                'category_id' => $this->category->id,
+                'amount' => $amount,
+                'currency' => $currency,
+                'occurred_on' => '2026-12-17',
+            ]);
+        }
+
+        $this->actingAs($this->user)->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('currency', 'CNY')
+                ->where('summary.monthTotal', 2500)
+                ->where('summary.todayTotal', 2500)
+                ->has('recentTransactions', 1));
+        $this->get('/statistics?preset=this_week&currency=EUR')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('currency', 'EUR')
+                ->where('weeklyTrend.0.total', 400)
+                ->where('categoryBreakdown.0.total', 400)
+                ->where('projectBreakdown.0.total', 400));
+        $this->get('/transactions')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.total', null)
+                ->where('summary.count', 2)
+                ->where('summary.totals.CNY', 2500)
+                ->where('dailyTotals.2026-12-17.totals.EUR', 400));
+        $this->get('/transactions?currency=EUR')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.total', 400)
+                ->has('transactions.data', 1));
+        $csv = $this->get('/transactions/export?currency=CNY')->streamedContent();
+        $this->assertStringContainsString('¥25.00', $csv);
+        $this->assertStringContainsString(',CNY', $csv);
+        $this->assertStringNotContainsString(',EUR', $csv);
+    }
 }

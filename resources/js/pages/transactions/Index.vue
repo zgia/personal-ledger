@@ -16,6 +16,7 @@ import {
     Trash2,
     X,
 } from '@lucide/vue';
+import CurrencySelect from '@/components/CurrencySelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
@@ -30,6 +31,7 @@ import type {
     TransactionFilters,
     TransactionItem,
     TransactionPagination,
+    TransactionSummary,
 } from '@/types';
 
 const props = defineProps<
@@ -37,11 +39,18 @@ const props = defineProps<
         transactions: TransactionPagination;
         filters: TransactionFilters;
         categories: Category[];
-        dailyTotals: Record<string, { total: number; count: number }>;
-        summary: { total: number; count: number };
+        dailyTotals: Record<string, TransactionSummary>;
+        summary: TransactionSummary;
+        currencies: string[];
         canWrite: boolean;
     }
 >();
+
+function formatTotals(summary: TransactionSummary) {
+    return Object.entries(summary.totals)
+        .map(([code, total]) => formatMoney(total, props.currencySymbols[code]))
+        .join(' · ');
+}
 
 const from = ref(props.filters.from ?? '');
 const to = ref(props.filters.to ?? '');
@@ -69,6 +78,7 @@ const groupedTransactions = computed(() => {
 
 const activeFilterCount = computed(() => {
     return [
+        props.filters.currency,
         props.filters.from,
         props.filters.to,
         props.filters.category_id,
@@ -80,8 +90,9 @@ const hasActiveFilters = computed(
     () => activeFilterCount.value > 0 || props.filters.sort !== 'date_desc',
 );
 
-function buildQuery(): Record<string, string> {
+function buildQuery(currency = props.filters.currency): Record<string, string> {
     const params: Record<string, string> = {};
+    if (currency) params.currency = currency;
     if (from.value) params.from = from.value;
     if (to.value) params.to = to.value;
     if (categoryId.value) params.category_id = categoryId.value;
@@ -178,6 +189,16 @@ function pageLinkLabel(label: string): string {
                     </Link>
                 </div>
             </header>
+
+            <CurrencySelect
+                v-if="currencies.length > 1 || filters.currency"
+                :model-value="filters.currency ?? ''"
+                :currencies="currencies"
+                allow-all
+                @update:model-value="
+                    router.get('/transactions', buildQuery($event), { preserveScroll: true })
+                "
+            />
 
             <Card padding="sm" class="sm:p-4">
                 <div class="hidden items-end gap-3 xl:flex">
@@ -375,9 +396,9 @@ function pageLinkLabel(label: string): string {
                     <span class="font-semibold text-[#50554E] dark:text-[#D9D9D1]">{{
                         summary.count
                     }}</span>
-                    笔消费，合计
+                    笔消费<span v-if="summary.count">，合计</span>
                     <span class="font-semibold text-[#50554E] tabular-nums dark:text-[#D9D9D1]">{{
-                        formatMoney(summary.total)
+                        formatTotals(summary)
                     }}</span>
                 </p>
                 <div v-if="hasActiveFilters" class="flex flex-wrap items-center gap-1.5">
@@ -468,15 +489,7 @@ function pageLinkLabel(label: string): string {
                                 <p
                                     class="text-sm font-semibold tabular-nums text-[#424740] dark:text-[#E0E0D9]"
                                 >
-                                    {{
-                                        formatMoney(
-                                            dailyTotals[group.date]?.total ??
-                                                group.items.reduce(
-                                                    (sum, item) => sum + item.amount,
-                                                    0,
-                                                ),
-                                        )
-                                    }}
+                                    {{ formatTotals(dailyTotals[group.date]) }}
                                 </p>
                                 <p class="text-[10px] text-muted dark:text-[#989A92]"
                                     >{{
@@ -536,7 +549,12 @@ function pageLinkLabel(label: string): string {
                                 }}</span>
                                 <span
                                     class="text-right text-sm font-semibold tabular-nums text-[#3F443E] dark:text-[#E2E1DA]"
-                                    >{{ formatMoney(transaction.amount) }}</span
+                                    >{{
+                                        formatMoney(
+                                            transaction.amount,
+                                            currencySymbols[transaction.currency],
+                                        )
+                                    }}</span
                                 >
                                 <div
                                     v-if="canWrite"
@@ -600,7 +618,12 @@ function pageLinkLabel(label: string): string {
                                 </div>
                                 <span
                                     class="whitespace-nowrap text-sm font-semibold tabular-nums text-[#3F443E] dark:text-[#E2E1DA]"
-                                    >{{ formatMoney(transaction.amount) }}</span
+                                    >{{
+                                        formatMoney(
+                                            transaction.amount,
+                                            currencySymbols[transaction.currency],
+                                        )
+                                    }}</span
                                 >
                             </Link>
                         </div>
@@ -647,7 +670,7 @@ function pageLinkLabel(label: string): string {
             title="删除这笔消费？"
             :description="
                 deleteTarget
-                    ? `「${deleteTarget.project}」${formatMoney(deleteTarget.amount)} 将被删除，之后不会再出现在账单和统计中。`
+                    ? `「${deleteTarget.project}」${formatMoney(deleteTarget.amount, currencySymbols[deleteTarget.currency])} 将被删除，之后不会再出现在账单和统计中。`
                     : ''
             "
             @update:open="deleteTarget = $event ? deleteTarget : null"

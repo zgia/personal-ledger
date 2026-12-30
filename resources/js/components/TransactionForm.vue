@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { Check, Copy, LoaderCircle, Sparkles, Tag, X } from '@lucide/vue';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/ui/Input.vue';
@@ -8,8 +8,8 @@ import Textarea from '@/components/ui/Textarea.vue';
 import Button from '@/components/ui/Button.vue';
 import Badge from '@/components/ui/Badge.vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
-import { formatMoney, todayIso } from '@/lib/utils';
-import type { Category, TransactionItem } from '@/types';
+import { formatAmountInput, formatMoney, todayIso } from '@/lib/utils';
+import type { PageProps, Category, TransactionItem } from '@/types';
 
 interface ProjectSuggestion {
     project: string;
@@ -32,6 +32,7 @@ const props = withDefaults(
         projectSuggestions?: ProjectSuggestion[];
         initial?: FormInitial | null;
         lastTransaction?: Partial<TransactionItem> | null;
+        currency: string;
         action: string;
         method?: 'post' | 'put' | 'patch';
         submitLabel?: string;
@@ -47,6 +48,7 @@ const props = withDefaults(
     },
 );
 
+const page = usePage<PageProps>();
 const form = useForm({
     occurred_on: props.initial?.occurred_on ?? todayIso(),
     project: props.initial?.project ?? '',
@@ -143,8 +145,9 @@ function copyLast() {
 
     form.project = props.lastTransaction.project ?? '';
     form.amount =
-        props.lastTransaction.amount !== undefined
-            ? (props.lastTransaction.amount / 100).toFixed(2)
+        props.lastTransaction.amount !== undefined &&
+        props.lastTransaction.currency === props.currency
+            ? formatAmountInput(props.lastTransaction.amount)
             : '';
     form.category_id = props.lastTransaction.category_id ?? null;
     form.remark = props.lastTransaction.remark ?? '';
@@ -166,6 +169,7 @@ function clearProject() {
 function submit() {
     form.transform((data) => ({
         ...data,
+        expected_currency: props.currency,
         amount: String(data.amount).trim(),
     }));
 
@@ -211,7 +215,12 @@ onMounted(() => {
                     >
                     <p class="mt-0.5 text-xs text-muted dark:text-[#9FB2A2]">
                         上次：{{ lastTransaction.project }} ·
-                        {{ formatMoney(lastTransaction.amount ?? 0) }}
+                        {{
+                            formatMoney(
+                                lastTransaction.amount ?? 0,
+                                page.props.currencySymbols[lastTransaction.currency!],
+                            )
+                        }}
                     </p>
                 </div>
             </div>
@@ -260,14 +269,14 @@ onMounted(() => {
                         for="amount"
                         class="block text-sm font-medium text-[#464B45] dark:text-[#DADAD3]"
                         >金额
-                        <span class="ml-1 font-normal text-muted dark:text-[#9B9C94]"
-                            >EUR</span
-                        ></label
+                        <span class="ml-1 font-normal text-muted dark:text-[#9B9C94]">{{
+                            currency
+                        }}</span></label
                     >
                     <div class="relative">
                         <span
-                            class="pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center justify-center text-base font-medium text-muted dark:text-[#8E9088]"
-                            >€</span
+                            class="pointer-events-none absolute inset-y-0 left-0 flex w-14 items-center justify-center text-sm font-medium text-muted dark:text-[#8E9088]"
+                            >{{ page.props.currencySymbols[currency] }}</span
                         >
                         <Input
                             id="amount"
@@ -277,16 +286,14 @@ onMounted(() => {
                             inputmode="decimal"
                             placeholder="0.00"
                             autocomplete="off"
-                            class="pl-10 text-lg font-semibold tabular-nums"
+                            class="pl-14 text-lg font-semibold tabular-nums"
                             :class="form.errors.amount ? 'border-[#CB7770]' : ''"
                         />
                     </div>
                     <p v-if="form.errors.amount" class="text-xs text-[#C56F68]">{{
                         form.errors.amount
                     }}</p>
-                    <p v-else class="text-xs text-muted dark:text-[#9B9C94]"
-                        >最多保留两位小数，金额会以整数分安全存储。</p
-                    >
+                    <p v-else class="text-xs text-muted dark:text-[#9B9C94]">最多保留两位小数。</p>
                 </div>
             </div>
 

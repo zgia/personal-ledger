@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { ArrowDown, ArrowUp, ChartNoAxesCombined, ChevronRight, Clock3 } from '@lucide/vue';
+import CurrencySelect from '@/components/CurrencySelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
@@ -9,12 +10,14 @@ import Input from '@/components/ui/Input.vue';
 import Badge from '@/components/ui/Badge.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import DailyBarChart from '@/components/charts/DailyBarChart.vue';
-import MonthlyBarChart from '@/components/charts/MonthlyBarChart.vue';
+import PeriodBarChart from '@/components/charts/PeriodBarChart.vue';
 import CategoryDonutChart from '@/components/charts/CategoryDonutChart.vue';
 import { formatMoney } from '@/lib/utils';
 import type { PageProps } from '@/types';
 
 interface StatsProps extends PageProps {
+    currency: string;
+    currencies: string[];
     range: { preset: string; from: string; to: string; label: string };
     summary: {
         total: number;
@@ -25,6 +28,7 @@ interface StatsProps extends PageProps {
     };
     comparison: { current: number; previous: number };
     dailyTrend: { date: string; total: number; count: number }[];
+    weeklyTrend: { from: string; to: string; total: number; count: number }[];
     monthlyTrend: { month: string; total: number; count: number }[];
     categoryBreakdown: {
         category_id: number;
@@ -51,6 +55,8 @@ const projectSort = ref<'amount' | 'count'>('amount');
 const projectSortDirection = ref<'desc' | 'asc'>('desc');
 
 const presets = [
+    { value: 'this_week', label: '本周' },
+    { value: 'last_week', label: '上周' },
     { value: 'this_month', label: '本月' },
     { value: 'last_month', label: '上月' },
     { value: 'this_year', label: '今年' },
@@ -77,7 +83,28 @@ const sortedProjects = computed(() => {
     });
 });
 
-const showMonthly = ref(props.monthlyTrend.length > 1);
+const symbol = computed(() => props.currencySymbols[props.currency]);
+const periods = { day: '日', week: '周', month: '月' };
+const defaultPeriod = () =>
+    props.dailyTrend.length > 7 && props.monthlyTrend.length > 1 ? 'month' : 'day';
+const period = ref<keyof typeof periods>(defaultPeriod());
+const periodTrend = computed(() => {
+    const spansYears = props.range.from.slice(0, 4) !== props.range.to.slice(0, 4);
+    if (period.value === 'week') {
+        return props.weeklyTrend.map((item) => ({
+            ...item,
+            label: spansYears ? item.from : item.from.slice(5),
+            title: spansYears
+                ? `${item.from} – ${item.to}`
+                : `${item.from.slice(5)} – ${item.to.slice(5)}`,
+        }));
+    }
+    return props.monthlyTrend.map((item) => ({
+        ...item,
+        label: spansYears ? item.month : `${Number(item.month.slice(5))}月`,
+        title: item.month,
+    }));
+});
 const maxDailyTotal = computed(() => Math.max(1, ...props.dailyTrend.map((item) => item.total)));
 
 function applyPreset(value: string) {
@@ -88,7 +115,7 @@ function applyPreset(value: string) {
 
     router.get(
         '/statistics',
-        { preset: value },
+        { preset: value, currency: props.currency },
         {
             preserveState: true,
             preserveScroll: true,
@@ -103,6 +130,7 @@ function applyCustomRange() {
         '/statistics',
         {
             preset: 'custom',
+            currency: props.currency,
             from: customFrom.value,
             to: customTo.value,
         },
@@ -125,6 +153,7 @@ function toggleProjectSort(field: 'amount' | 'count') {
 
 function viewTransactions(params: Record<string, string>) {
     const query = new URLSearchParams({
+        currency: props.currency,
         from: props.range.from,
         to: props.range.to,
         ...params,
@@ -146,7 +175,8 @@ watch(
         customFrom.value = range.from;
         customTo.value = range.to;
         selectedCategory.value = '';
-        showMonthly.value = props.monthlyTrend.length > 1;
+        if (period.value !== 'week' || range.preset.endsWith('_week'))
+            period.value = defaultPeriod();
     },
     { deep: true },
 );
@@ -165,17 +195,37 @@ watch(
                         统计分析
                     </h1>
                     <p class="mt-1.5 text-sm text-muted dark:text-[#898A83]"
-                        >从日、月、年、项目和类目，重新认识自己的消费。</p
+                        >按日、自然周或月查看消费趋势和支出明细。</p
                     >
                 </div>
                 <Badge variant="sage" class="w-fit px-3 py-1.5 text-xs">
                     <Clock3 class="size-3" />
                     {{ range.label }}
+                    <template v-if="range.preset.endsWith('_week')"
+                        >{{ range.from }} – {{ range.to }}</template
+                    >
                 </Badge>
             </header>
 
             <Card padding="sm" class="sm:p-4">
                 <div class="flex flex-wrap items-center gap-2">
+                    <CurrencySelect
+                        v-if="currencies.length > 1"
+                        :model-value="currency"
+                        :currencies="currencies"
+                        @update:model-value="
+                            router.get(
+                                '/statistics',
+                                {
+                                    preset: range.preset,
+                                    from: range.from,
+                                    to: range.to,
+                                    currency: $event,
+                                },
+                                { preserveScroll: true, preserveState: true },
+                            )
+                        "
+                    />
                     <button
                         v-for="item in presets"
                         :key="item.value"
@@ -237,7 +287,7 @@ watch(
                             >
                             <p
                                 class="mt-3 text-2xl font-semibold tracking-[-0.04em] text-[#30352F] tabular-nums sm:text-[28px] dark:text-[#F2F1EB]"
-                                >{{ formatMoney(summary.total) }}</p
+                                >{{ formatMoney(summary.total, symbol) }}</p
                             >
                             <p class="mt-2 text-xs text-muted dark:text-[#8A8C84]"
                                 >共 {{ summary.count }} 笔消费</p
@@ -249,7 +299,7 @@ watch(
                         <p class="text-xs font-medium text-muted dark:text-[#8A8C84]">日均消费</p>
                         <p
                             class="mt-3 text-2xl font-semibold tracking-[-0.04em] text-[#30352F] tabular-nums sm:text-[28px] dark:text-[#F2F1EB]"
-                            >{{ formatMoney(summary.averagePerDay) }}</p
+                            >{{ formatMoney(summary.averagePerDay, symbol) }}</p
                         >
                         <p class="mt-2 text-xs text-muted dark:text-[#8A8C84]"
                             >有消费天数：{{ summary.spendingDays }} 天</p
@@ -260,7 +310,7 @@ watch(
                         <p class="text-xs font-medium text-muted dark:text-[#8A8C84]">平均每笔</p>
                         <p
                             class="mt-3 text-2xl font-semibold tracking-[-0.04em] text-[#30352F] tabular-nums sm:text-[28px] dark:text-[#F2F1EB]"
-                            >{{ formatMoney(summary.averagePerTransaction) }}</p
+                            >{{ formatMoney(summary.averagePerTransaction, symbol) }}</p
                         >
                         <p class="mt-2 text-xs text-muted dark:text-[#8A8C84]">单笔消费的平均值</p>
                     </Card>
@@ -286,7 +336,7 @@ watch(
                             >
                         </div>
                         <p class="mt-2 text-xs text-muted dark:text-[#8A8C84]"
-                            >上一周期 {{ formatMoney(comparison.previous) }}</p
+                            >上一周期 {{ formatMoney(comparison.previous, symbol) }}</p
                         >
                     </Card>
                 </section>
@@ -306,50 +356,53 @@ watch(
                 <template v-else>
                     <section class="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
                         <Card>
-                            <div class="mb-5 flex items-start justify-between gap-2">
+                            <div class="mb-5 flex flex-wrap items-start justify-between gap-2">
                                 <div>
                                     <h2
                                         class="text-[15px] font-semibold text-[#383D37] dark:text-[#E7E6DF]"
-                                        >{{ showMonthly ? '每月消费趋势' : '每日消费趋势' }}</h2
+                                        >每{{ periods[period] }}消费趋势</h2
                                     >
                                     <p class="mt-1 text-xs text-muted dark:text-[#8F9189]"
-                                        >{{ range.label }} · EUR</p
+                                        >{{ range.label }} · {{ currency }}
+                                        <span v-if="period === 'week'"> · 周一至周日</span></p
                                     >
                                 </div>
                                 <div class="flex gap-1" role="group" aria-label="消费趋势统计周期">
                                     <Button
+                                        v-for="(label, key) in periods"
+                                        :key="key"
                                         size="sm"
-                                        :variant="showMonthly ? 'ghost' : 'default'"
-                                        :aria-pressed="!showMonthly"
-                                        @click="showMonthly = false"
-                                        >按日</Button
-                                    >
-                                    <Button
-                                        size="sm"
-                                        :variant="showMonthly ? 'default' : 'ghost'"
-                                        :aria-pressed="showMonthly"
-                                        @click="showMonthly = true"
-                                        >按月</Button
+                                        :variant="period === key ? 'default' : 'ghost'"
+                                        :aria-pressed="period === key"
+                                        @click="period = key"
+                                        >按{{ label }}</Button
                                     >
                                 </div>
                             </div>
-                            <MonthlyBarChart v-if="showMonthly" :data="monthlyTrend" />
+                            <PeriodBarChart
+                                v-if="period !== 'day'"
+                                :data="periodTrend"
+                                :symbol="symbol"
+                            />
                             <DailyBarChart
                                 v-else
                                 :data="dailyTrend"
-                                :x-mode="dailyTrend.length > 60 ? 'date' : 'day'"
+                                :symbol="symbol"
+                                :x-mode="
+                                    range.from.slice(0, 7) !== range.to.slice(0, 7) ? 'date' : 'day'
+                                "
                             />
                             <dl
-                                v-if="showMonthly"
+                                v-if="period !== 'day'"
                                 class="mt-4 grid max-h-60 grid-cols-2 gap-x-3 gap-y-4 overflow-y-auto border-t border-[#F0EEE8] pt-4 sm:grid-cols-4 dark:border-[#353A35]"
                             >
-                                <div v-for="item in monthlyTrend" :key="item.month">
+                                <div v-for="item in periodTrend" :key="item.title">
                                     <dt class="text-xs text-muted dark:text-[#8B8D85]">{{
-                                        item.month
+                                        item.title
                                     }}</dt>
                                     <dd
                                         class="mt-1 text-sm font-semibold tabular-nums text-[#535851] dark:text-[#D2D3CC]"
-                                        >{{ formatMoney(item.total) }}</dd
+                                        >{{ formatMoney(item.total, symbol) }}</dd
                                     >
                                 </div>
                             </dl>
@@ -360,7 +413,7 @@ watch(
                                 <span
                                     >最高单日：<span
                                         class="font-semibold text-[#535851] dark:text-[#D2D3CC]"
-                                        >{{ formatMoney(maxDailyTotal) }}</span
+                                        >{{ formatMoney(maxDailyTotal, symbol) }}</span
                                     ></span
                                 >
                                 <span
@@ -383,7 +436,11 @@ watch(
                                 >
                             </div>
                             <div v-if="categoryBreakdown.length" class="space-y-4">
-                                <CategoryDonutChart :data="categoryBreakdown" :height="220" />
+                                <CategoryDonutChart
+                                    :symbol="symbol"
+                                    :data="categoryBreakdown"
+                                    :height="220"
+                                />
                                 <div class="space-y-1">
                                     <button
                                         v-for="item in categoryBreakdown"
@@ -404,7 +461,7 @@ watch(
                                             class="shrink-0 text-xs font-semibold tabular-nums text-[#3F443E] dark:text-[#E2E1DA]"
                                         >
                                             <span class="sr-only">合计</span>
-                                            {{ formatMoney(item.total) }}
+                                            {{ formatMoney(item.total, symbol) }}
                                         </span>
                                         <span
                                             class="w-12 shrink-0 text-right text-xs font-medium tabular-nums text-[#4F544D] dark:text-[#DADAD3]"
@@ -518,7 +575,7 @@ watch(
                                     </div>
                                     <span
                                         class="whitespace-nowrap text-sm font-semibold tabular-nums text-[#3F443E] dark:text-[#E2E1DA]"
-                                        >{{ formatMoney(item.total) }}</span
+                                        >{{ formatMoney(item.total, symbol) }}</span
                                     >
                                     <ChevronRight class="size-3.5 shrink-0 text-[#B0B2AA]" />
                                 </button>
@@ -544,7 +601,7 @@ watch(
                                     >
                                     <p
                                         class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
-                                        >{{ formatMoney(summary.total) }}</p
+                                        >{{ formatMoney(summary.total, symbol) }}</p
                                     >
                                 </div>
                                 <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
@@ -562,7 +619,7 @@ watch(
                                     >
                                     <p
                                         class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
-                                        >{{ formatMoney(summary.averagePerDay) }}</p
+                                        >{{ formatMoney(summary.averagePerDay, symbol) }}</p
                                     >
                                 </div>
                                 <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">

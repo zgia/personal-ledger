@@ -60,7 +60,9 @@ const deleteTransaction = () => {
                     </div>
                     <p
                         class="text-3xl font-semibold tracking-[-0.04em] text-[#30352F] tabular-nums dark:text-[#F2F1EB]"
-                        >{{ formatMoney(transaction.amount) }}</p
+                        >{{
+                            formatMoney(transaction.amount, currencySymbols[transaction.currency])
+                        }}</p
                     >
                 </div>
 
@@ -122,7 +124,7 @@ const deleteTransaction = () => {
         <Dialog
             :open="confirmDelete"
             title="删除这笔消费？"
-            :description="`「${transaction.project}」${formatMoney(transaction.amount)} 将被删除，之后不会再出现在账单和统计中。`"
+            :description="`「${transaction.project}」${formatMoney(transaction.amount, currencySymbols[transaction.currency])} 将被删除，之后不会再出现在账单和统计中。`"
             @update:open="confirmDelete = $event"
         >
             <div class="flex justify-end gap-2">

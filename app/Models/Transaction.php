@@ -19,6 +19,7 @@ class Transaction extends Model
         'occurred_on',
         'project',
         'amount',
+        'currency',
         'category_id',
         'remark',
     ];

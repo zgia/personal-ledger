@@ -10,7 +10,7 @@
 
 ## 金额与日期
 
-- 欧元金额以整数分存储和汇总。后端用 `Money::parseToCents()` 解析输入，前端复用 `resources/js/lib/utils.ts` 的 `formatMoney` 和 `formatAmountInput`。
+- 新增消费使用账本的 `default_currency`，编辑保留原 `currency`。金额以整数分存储，按币种分别汇总。后端用 `Money::parseToCents()` 解析输入，前端复用 `resources/js/lib/utils.ts` 的 `formatMoney` 和 `formatAmountInput`。
 - 按消费日期 `occurred_on` 筛选和统计。前端解析日期字符串用 `parseDate`，避免 UTC 转换导致日期偏移。
 
 ## 验证

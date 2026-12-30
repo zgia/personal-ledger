@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\LedgerService;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -17,8 +18,8 @@ class HandleInertiaRequests extends Middleware
 
     public function share(Request $request): array
     {
-        $user = $request->user();
-        $ledgers = [];
+        $user          = $request->user();
+        $ledgers       = [];
         $currentLedger = null;
 
         if ($user) {
@@ -38,9 +39,10 @@ class HandleInertiaRequests extends Middleware
                     'username' => $user->username,
                 ] : null,
             ],
-            'ledgers'        => $ledgers,
-            'currentLedger'  => $currentLedger,
-            'flash'          => [
+            'currencySymbols' => Money::SYMBOLS,
+            'ledgers'         => $ledgers,
+            'currentLedger'   => $currentLedger,
+            'flash'           => [
                 'success' => fn () => $request->session()->get('success'),
                 'error'   => fn () => $request->session()->get('error'),
             ],
