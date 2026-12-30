@@ -386,7 +386,13 @@ watch(
                                             >{{ item.name }}</span
                                         >
                                         <span
-                                            class="text-xs font-medium tabular-nums text-[#4F544D] dark:text-[#DADAD3]"
+                                            class="shrink-0 text-xs font-semibold tabular-nums text-[#3F443E] dark:text-[#E2E1DA]"
+                                        >
+                                            <span class="sr-only">合计</span>
+                                            {{ formatMoney(item.total) }}
+                                        </span>
+                                        <span
+                                            class="w-12 shrink-0 text-right text-xs font-medium tabular-nums text-[#4F544D] dark:text-[#DADAD3]"
                                             >{{ item.percentage }}%</span
                                         >
                                         <ChevronRight class="size-3.5 text-[#B0B2AA]" />
