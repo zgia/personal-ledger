@@ -21,7 +21,7 @@ interface StatsProps extends PageProps {
         count: number;
         averagePerDay: number;
         averagePerTransaction: number;
-        days: number;
+        spendingDays: number;
     };
     comparison: { current: number; previous: number };
     dailyTrend: { date: string; total: number; count: number }[];
@@ -77,14 +77,7 @@ const sortedProjects = computed(() => {
     });
 });
 
-const monthlyChartData = computed(() =>
-    props.monthlyTrend.map((item) => ({
-        month: item.month,
-        total: item.total,
-        count: item.count,
-    })),
-);
-
+const showMonthly = ref(props.monthlyTrend.length > 1);
 const maxDailyTotal = computed(() => Math.max(1, ...props.dailyTrend.map((item) => item.total)));
 
 function applyPreset(value: string) {
@@ -153,10 +146,7 @@ watch(
         customFrom.value = range.from;
         customTo.value = range.to;
         selectedCategory.value = '';
-        if (range.preset === 'custom') {
-            customFrom.value = range.from;
-            customTo.value = range.to;
-        }
+        showMonthly.value = props.monthlyTrend.length > 1;
     },
     { deep: true },
 );
@@ -262,7 +252,7 @@ watch(
                             >{{ formatMoney(summary.averagePerDay) }}</p
                         >
                         <p class="mt-2 text-xs text-muted dark:text-[#8A8C84]"
-                            >按 {{ summary.days }} 天计算</p
+                            >有消费天数：{{ summary.spendingDays }} 天</p
                         >
                     </Card>
 
@@ -316,27 +306,55 @@ watch(
                 <template v-else>
                     <section class="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
                         <Card>
-                            <div class="mb-5 flex items-start justify-between">
+                            <div class="mb-5 flex items-start justify-between gap-2">
                                 <div>
                                     <h2
                                         class="text-[15px] font-semibold text-[#383D37] dark:text-[#E7E6DF]"
-                                        >每日消费趋势</h2
+                                        >{{ showMonthly ? '每月消费趋势' : '每日消费趋势' }}</h2
                                     >
                                     <p class="mt-1 text-xs text-muted dark:text-[#8F9189]"
-                                        >{{ range.label }} · 每日消费金额</p
+                                        >{{ range.label }} · EUR</p
                                     >
                                 </div>
-                                <span
-                                    class="rounded-full bg-[#F5F3ED] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-muted dark:text-[#8E9087] dark:bg-[#30352F]"
-                                    >EUR</span
-                                >
+                                <div class="flex gap-1" role="group" aria-label="消费趋势统计周期">
+                                    <Button
+                                        size="sm"
+                                        :variant="showMonthly ? 'ghost' : 'default'"
+                                        :aria-pressed="!showMonthly"
+                                        @click="showMonthly = false"
+                                        >按日</Button
+                                    >
+                                    <Button
+                                        size="sm"
+                                        :variant="showMonthly ? 'default' : 'ghost'"
+                                        :aria-pressed="showMonthly"
+                                        @click="showMonthly = true"
+                                        >按月</Button
+                                    >
+                                </div>
                             </div>
+                            <MonthlyBarChart v-if="showMonthly" :data="monthlyTrend" />
                             <DailyBarChart
+                                v-else
                                 :data="dailyTrend"
-                                :height="260"
                                 :x-mode="dailyTrend.length > 60 ? 'date' : 'day'"
                             />
+                            <dl
+                                v-if="showMonthly"
+                                class="mt-4 grid max-h-60 grid-cols-2 gap-x-3 gap-y-4 overflow-y-auto border-t border-[#F0EEE8] pt-4 sm:grid-cols-4 dark:border-[#353A35]"
+                            >
+                                <div v-for="item in monthlyTrend" :key="item.month">
+                                    <dt class="text-xs text-muted dark:text-[#8B8D85]">{{
+                                        item.month
+                                    }}</dt>
+                                    <dd
+                                        class="mt-1 text-sm font-semibold tabular-nums text-[#535851] dark:text-[#D2D3CC]"
+                                        >{{ formatMoney(item.total) }}</dd
+                                    >
+                                </div>
+                            </dl>
                             <div
+                                v-else
                                 class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#F0EEE8] pt-4 text-xs text-muted dark:text-[#8B8D85] dark:border-[#353A35]"
                             >
                                 <span
@@ -348,10 +366,7 @@ watch(
                                 <span
                                     >有消费天数：<span
                                         class="font-semibold text-[#535851] dark:text-[#D2D3CC]"
-                                        >{{
-                                            dailyTrend.filter((item) => item.total > 0).length
-                                        }}
-                                        天</span
+                                        >{{ summary.spendingDays }} 天</span
                                     ></span
                                 >
                             </div>
@@ -407,7 +422,7 @@ watch(
                         </Card>
                     </section>
 
-                    <section class="grid gap-5 xl:grid-cols-2">
+                    <section class="grid items-start gap-5 xl:grid-cols-2">
                         <Card padding="none">
                             <div class="flex items-center justify-between gap-3 px-5 py-5 sm:px-6">
                                 <div>
@@ -515,79 +530,52 @@ watch(
                             >
                         </Card>
 
-                        <div class="space-y-5">
-                            <Card>
-                                <div class="mb-5 flex items-start justify-between">
-                                    <div>
-                                        <h2
-                                            class="text-[15px] font-semibold text-[#383D37] dark:text-[#E7E6DF]"
-                                            >月度消费趋势</h2
-                                        >
-                                        <p class="mt-1 text-xs text-muted dark:text-[#8F9189]"
-                                            >按月份汇总的消费金额</p
-                                        >
-                                    </div>
+                        <Card>
+                            <h2 class="text-[15px] font-semibold text-[#383D37] dark:text-[#E7E6DF]"
+                                >消费结构</h2
+                            >
+                            <p class="mt-1 text-xs text-muted dark:text-[#8F9189]"
+                                >金额与笔数的快速印象</p
+                            >
+                            <div class="mt-5 grid grid-cols-2 gap-3">
+                                <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
+                                    <p class="text-[11px] text-muted dark:text-[#92948C]"
+                                        >消费总额</p
+                                    >
+                                    <p
+                                        class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
+                                        >{{ formatMoney(summary.total) }}</p
+                                    >
                                 </div>
-                                <MonthlyBarChart
-                                    v-if="monthlyChartData.length"
-                                    :data="monthlyChartData"
-                                    :height="230"
-                                />
-                                <p
-                                    v-else
-                                    class="py-12 text-center text-sm text-muted dark:text-[#92948C]"
-                                    >暂无月度数据</p
-                                >
-                            </Card>
-
-                            <Card>
-                                <h2
-                                    class="text-[15px] font-semibold text-[#383D37] dark:text-[#E7E6DF]"
-                                    >消费结构</h2
-                                >
-                                <p class="mt-1 text-xs text-muted dark:text-[#8F9189]"
-                                    >金额与笔数的快速印象</p
-                                >
-                                <div class="mt-5 grid grid-cols-2 gap-3">
-                                    <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
-                                        <p class="text-[11px] text-muted dark:text-[#92948C]"
-                                            >消费总额</p
-                                        >
-                                        <p
-                                            class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
-                                            >{{ formatMoney(summary.total) }}</p
-                                        >
-                                    </div>
-                                    <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
-                                        <p class="text-[11px] text-muted dark:text-[#92948C]"
-                                            >记账笔数</p
-                                        >
-                                        <p
-                                            class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
-                                            >{{ summary.count }} 笔</p
-                                        >
-                                    </div>
-                                    <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
-                                        <p class="text-[11px] text-muted dark:text-[#92948C]"
-                                            >日均消费</p
-                                        >
-                                        <p
-                                            class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
-                                            >{{ formatMoney(summary.averagePerDay) }}</p
-                                        >
-                                    </div>
-                                    <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
-                                        <p class="text-[11px] text-muted dark:text-[#92948C]"
-                                            >消费类目</p
-                                        >
-                                        <p
-                                            class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
-                                            >{{ categoryBreakdown.length }} 个</p
-                                        >
-                                    </div>
+                                <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
+                                    <p class="text-[11px] text-muted dark:text-[#92948C]"
+                                        >记账笔数</p
+                                    >
+                                    <p
+                                        class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
+                                        >{{ summary.count }} 笔</p
+                                    >
                                 </div>
-                            </Card>
-                        </div>
+                                <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
+                                    <p class="text-[11px] text-muted dark:text-[#92948C]"
+                                        >日均消费</p
+                                    >
+                                    <p
+                                        class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
+                                        >{{ formatMoney(summary.averagePerDay) }}</p
+                                    >
+                                </div>
+                                <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
+                                    <p class="text-[11px] text-muted dark:text-[#92948C]"
+                                        >消费类目</p
+                                    >
+                                    <p
+                                        class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"
+                                        >{{ categoryBreakdown.length }} 个</p
+                                    >
+                                </div>
+                            </div>
+                        </Card>
                     </section>
                 </template>
             </template>

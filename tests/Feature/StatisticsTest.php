@@ -95,6 +95,8 @@ class StatisticsTest extends TestCase
                 ->component('statistics/Index')
                 ->where('summary.total', 2000)
                 ->where('summary.days', 31)
+                ->where('summary.spendingDays', 1)
+                ->where('summary.averagePerDay', 2000)
                 ->where('comparison.previous', 1000)
                 ->where('categoryBreakdown.0.total', 2000)
                 ->where('projectBreakdown.0.project', 'AH超市'));
@@ -102,6 +104,12 @@ class StatisticsTest extends TestCase
 
     public function test_yearly_statistics_are_aggregated_by_month(): void
     {
+        Transaction::factory()->create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'amount' => 501,
+            'occurred_on' => '2026-01-15',
+        ]);
         Transaction::factory()->create([
             'user_id' => $this->user->id,
             'category_id' => $this->category->id,
@@ -118,8 +126,50 @@ class StatisticsTest extends TestCase
         $this->actingAs($this->user)
             ->get('/statistics?preset=this_year')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('summary.total', 2000)
+                ->where('summary.total', 2501)
+                ->where('summary.spendingDays', 2)
+                ->where('summary.averagePerDay', 1251)
+                ->has('dailyTrend', 365)
+                ->has('monthlyTrend', 12)
                 ->where('monthlyTrend.0.month', '2026-01')
-                ->where('monthlyTrend.1.month', '2026-12'));
+                ->where('monthlyTrend.0.total', 1701)
+                ->where('monthlyTrend.0.count', 2)
+                ->where('monthlyTrend.1.total', 0)
+                ->where('monthlyTrend.11.month', '2026-12')
+                ->where('monthlyTrend.11.total', 800));
+    }
+
+    public function test_all_time_starts_at_first_expense_and_keeps_months_in_different_years_separate(): void
+    {
+        foreach (['2025-12-31', '2026-12-01', '2026-12-17'] as $date) {
+            Transaction::factory()->create([
+                'user_id' => $this->user->id,
+                'category_id' => $this->category->id,
+                'amount' => 100,
+                'occurred_on' => $date,
+            ]);
+        }
+
+        $this->actingAs($this->user)
+            ->get('/statistics?preset=all')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.spendingDays', 3)
+                ->where('summary.averagePerDay', 100)
+                ->has('monthlyTrend', 13)
+                ->where('monthlyTrend.0.month', '2025-12')
+                ->where('monthlyTrend.0.total', 100)
+                ->where('monthlyTrend.1.month', '2026-01')
+                ->where('monthlyTrend.1.total', 0)
+                ->where('monthlyTrend.12.month', '2026-12')
+                ->where('monthlyTrend.12.total', 200));
+    }
+
+    public function test_empty_range_has_no_spending_days_and_zero_average(): void
+    {
+        $this->actingAs($this->user)
+            ->get('/statistics?preset=last_year')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.spendingDays', 0)
+                ->where('summary.averagePerDay', 0));
     }
 }

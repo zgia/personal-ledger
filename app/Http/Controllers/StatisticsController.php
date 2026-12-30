@@ -13,6 +13,8 @@ use Inertia\Response;
 
 class StatisticsController extends Controller
 {
+    private const MAX_FILLED_PERIODS = 370;
+
     public function __construct(private readonly LedgerService $ledgers)
     {
     }
@@ -53,9 +55,10 @@ class StatisticsController extends Controller
                 ],
             ]);
 
-        $periodLength = $days;
-        if ($periodLength <= 370) {
-            $dailyTrend = collect(range(0, $periodLength - 1))
+        $spendingDays = $dailyRows->where('total', '>', 0)->count();
+
+        if ($days <= self::MAX_FILLED_PERIODS) {
+            $dailyTrend = collect(range(0, $days - 1))
                 ->map(function (int $offset) use ($start, $dailyRows): array {
                     $date   = $start->addDays($offset)->toDateString();
                     $values = $dailyRows->get($date, ['total' => 0, 'count' => 0]);
@@ -77,17 +80,24 @@ class StatisticsController extends Controller
                 ->values();
         }
 
-        $monthlyTrend = $base()
-            ->selectRaw('SUBSTR(transactions.occurred_on, 1, 7) as month, SUM(transactions.amount) as total, COUNT(*) as count')
-            ->groupByRaw('SUBSTR(transactions.occurred_on, 1, 7)')
-            ->orderBy('month')
-            ->get()
-            ->map(fn (object $row): array => [
-                'month' => (string) $row->month,
-                'total' => (int) $row->total,
-                'count' => (int) $row->count,
-            ])
-            ->values();
+        $monthlyTrend = [];
+        $firstMonth = $preset === 'all' && $dailyRows->isNotEmpty()
+            ? CarbonImmutable::parse($dailyRows->keys()->first())->startOfMonth()
+            : $start->startOfMonth();
+
+        if ($count > 0 && $firstMonth->diffInMonths($end) < self::MAX_FILLED_PERIODS) {
+            foreach ($firstMonth->monthsUntil($end) as $date) {
+                $month = $date->format('Y-m');
+                $monthlyTrend[$month] = ['month' => $month, 'total' => 0, 'count' => 0];
+            }
+        }
+
+        foreach ($dailyRows as $date => $row) {
+            $month = substr($date, 0, 7);
+            $monthlyTrend[$month] ??= ['month' => $month, 'total' => 0, 'count' => 0];
+            $monthlyTrend[$month]['total'] += $row['total'];
+            $monthlyTrend[$month]['count'] += $row['count'];
+        }
 
         $categoryBreakdown = $base()
             ->join('categories', 'categories.id', '=', 'transactions.category_id')
@@ -133,7 +143,8 @@ class StatisticsController extends Controller
             'summary' => [
                 'total'                 => $total,
                 'count'                 => $count,
-                'averagePerDay'         => (int) round($total / $days),
+                'spendingDays'          => $spendingDays,
+                'averagePerDay'         => $spendingDays > 0 ? (int) round($total / $spendingDays) : 0,
                 'averagePerTransaction' => $count > 0 ? (int) round($total / $count) : 0,
                 'days'                  => $days,
             ],
@@ -142,7 +153,7 @@ class StatisticsController extends Controller
                 'previous' => $this->previousPeriodTotal($ledger, $start, $end),
             ],
             'dailyTrend'         => $dailyTrend,
-            'monthlyTrend'       => $monthlyTrend,
+            'monthlyTrend'       => array_values($monthlyTrend),
             'categoryBreakdown'  => $categoryBreakdown,
             'projectBreakdown'   => $projectBreakdown,
             'hasData'            => $count > 0,

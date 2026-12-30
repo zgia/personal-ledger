@@ -16,6 +16,10 @@ const props = withDefaults(
     },
 );
 
+const spansYears = computed(
+    () => props.data[0]?.month.slice(0, 4) !== props.data.at(-1)?.month.slice(0, 4),
+);
+
 const option = computed<
     ComposeOption<BarSeriesOption | GridComponentOption | TooltipComponentOption>
 >(() => ({
@@ -34,7 +38,9 @@ const option = computed<
     },
     xAxis: {
         type: 'category',
-        data: props.data.map((item) => `${Number(item.month.slice(5, 7))}月`),
+        data: props.data.map((item) =>
+            spansYears.value ? item.month : `${Number(item.month.slice(5, 7))}月`,
+        ),
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: { fontSize: 11 },
