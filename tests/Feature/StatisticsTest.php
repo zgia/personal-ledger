@@ -144,6 +144,8 @@ class StatisticsTest extends TestCase
                 ->where('weeklyTrend.19.week', 53)
                 ->has('monthlyTrend', 5)
                 ->where('monthlyTrend.0.month', '2026-08')
+                ->where('monthlyTrend.0.from', '2026-08-01')
+                ->where('monthlyTrend.0.to', '2026-08-31')
                 ->where('monthlyTrend.0.total', 1701)
                 ->where('monthlyTrend.0.count', 2)
                 ->where('monthlyTrend.1.total', 0)
@@ -212,6 +214,22 @@ class StatisticsTest extends TestCase
                 ->where('monthlyTrend.1.total', 0)
                 ->where('monthlyTrend.12.month', '2026-12')
                 ->where('monthlyTrend.12.total', 200));
+    }
+
+    public function test_month_title_targets_the_full_calendar_month_even_in_a_partial_range(): void
+    {
+        Transaction::factory()->create([
+            'user_id' => $this->user->id,
+            'category_id' => $this->category->id,
+            'occurred_on' => '2024-02-15',
+        ]);
+
+        $this->actingAs($this->user)->get('/statistics?preset=custom&from=2024-02-12&to=2024-02-18')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('monthlyTrend.0.from', '2024-02-01')
+                ->where('monthlyTrend.0.to', '2024-02-29')
+                ->where('weeklyTrend.0.from', '2024-02-12')
+                ->where('weeklyTrend.0.to', '2024-02-18'));
     }
 
     public function test_empty_range_has_no_spending_days_and_zero_average(): void

@@ -76,11 +76,17 @@ class StatisticsController extends Controller
 
         $monthlyTrend = [];
         $firstMonth   = $trendStart->startOfMonth();
+        $monthRow     = fn (CarbonImmutable $date): array => [
+            'month' => $date->format('Y-m'),
+            'from'  => $date->format('Y-m-01'),
+            'to'    => $date->format('Y-m-t'),
+            'total' => 0,
+            'count' => 0,
+        ];
 
         if ($count > 0 && $firstMonth->diffInMonths($end) < self::MAX_FILLED_PERIODS) {
             foreach ($firstMonth->monthsUntil($end) as $date) {
-                $month                = $date->format('Y-m');
-                $monthlyTrend[$month] = ['month' => $month, 'total' => 0, 'count' => 0];
+                $monthlyTrend[$date->format('Y-m')] = $monthRow($date);
             }
         }
 
@@ -101,14 +107,15 @@ class StatisticsController extends Controller
         }
 
         foreach ($dailyRows as $date => $row) {
-            $monday = CarbonImmutable::parse($date)->startOfWeek(CarbonImmutable::MONDAY);
+            $day    = CarbonImmutable::parse($date);
+            $monday = $day->startOfWeek(CarbonImmutable::MONDAY);
             $week   = $monday->toDateString();
             $weeklyTrend[$week] ??= $weekRow($monday);
             $weeklyTrend[$week]['total'] += $row['total'];
             $weeklyTrend[$week]['count'] += $row['count'];
 
             $month = substr($date, 0, 7);
-            $monthlyTrend[$month] ??= ['month' => $month, 'total' => 0, 'count' => 0];
+            $monthlyTrend[$month] ??= $monthRow($day);
             $monthlyTrend[$month]['total'] += $row['total'];
             $monthlyTrend[$month]['count'] += $row['count'];
         }

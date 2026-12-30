@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { ArrowDown, ArrowUp, ChartNoAxesCombined, ChevronRight, Clock3 } from '@lucide/vue';
 import CurrencySelect from '@/components/CurrencySelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -29,7 +29,7 @@ interface StatsProps extends PageProps {
     comparison: { current: number; previous: number };
     dailyTrend: { date: string; total: number; count: number }[];
     weeklyTrend: { week: number; from: string; to: string; total: number; count: number }[];
-    monthlyTrend: { month: string; total: number; count: number }[];
+    monthlyTrend: { month: string; from: string; to: string; total: number; count: number }[];
     categoryBreakdown: {
         category_id: number;
         name: string;
@@ -95,9 +95,7 @@ const periodTrend = computed(() => {
             ...item,
             label: String(item.week),
             title: `第 ${item.week} 周`,
-            dates: spansYears
-                ? `${item.from} – ${item.to}`
-                : `${item.from.slice(5)} – ${item.to.slice(5)}`,
+            dates: `${item.from} – ${item.to}`,
         }));
     }
     return props.monthlyTrend.map((item) => ({
@@ -126,22 +124,17 @@ function applyPreset(value: string) {
     );
 }
 
+function customRangeParams(from: string, to: string) {
+    return { preset: 'custom', currency: props.currency, from, to };
+}
+
 function applyCustomRange() {
     if (!customFrom.value || !customTo.value) return;
-    router.get(
-        '/statistics',
-        {
-            preset: 'custom',
-            currency: props.currency,
-            from: customFrom.value,
-            to: customTo.value,
-        },
-        {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        },
-    );
+    router.get('/statistics', customRangeParams(customFrom.value, customTo.value), {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
 }
 
 function toggleProjectSort(field: 'amount' | 'count') {
@@ -248,16 +241,25 @@ watch(
                     class="mt-3 grid gap-3 border-t border-[#EFEDE7] pt-3 sm:grid-cols-[1fr_1fr_auto] dark:border-[#353A35]"
                 >
                     <div class="space-y-1.5">
-                        <label class="text-[11px] font-medium text-muted dark:text-[#90928A]"
+                        <label
+                            for="customFrom"
+                            class="text-[11px] font-medium text-muted dark:text-[#90928A]"
                             >开始日期</label
                         >
-                        <Input v-model="customFrom" type="date" class="h-9 text-xs" />
+                        <Input
+                            id="customFrom"
+                            v-model="customFrom"
+                            type="date"
+                            class="h-9 text-xs"
+                        />
                     </div>
                     <div class="space-y-1.5">
-                        <label class="text-[11px] font-medium text-muted dark:text-[#90928A]"
+                        <label
+                            for="customTo"
+                            class="text-[11px] font-medium text-muted dark:text-[#90928A]"
                             >结束日期</label
                         >
-                        <Input v-model="customTo" type="date" class="h-9 text-xs" />
+                        <Input id="customTo" v-model="customTo" type="date" class="h-9 text-xs" />
                     </div>
                     <Button size="sm" class="self-end sm:mb-0" @click="applyCustomRange"
                         >应用时间范围</Button
@@ -397,21 +399,31 @@ watch(
                             <dl
                                 v-if="period !== 'day'"
                                 :key="period"
-                                class="mt-4 grid max-h-60 grid-cols-2 content-start gap-x-3 gap-y-3 overflow-y-auto border-t border-[#F0EEE8] pt-4 sm:grid-cols-4 dark:border-[#353A35]"
+                                class="mt-4 grid max-h-60 grid-cols-2 content-start gap-x-3 gap-y-3 overflow-y-auto border-t border-[#F0EEE8] pt-4 dark:border-[#353A35]"
                                 :class="{
-                                    'xl:max-h-none xl:grow': period === 'week',
+                                    'sm:grid-cols-4': period === 'month',
+                                    'sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] xl:max-h-none xl:grow':
+                                        period === 'week',
                                     'xl:min-h-60 xl:content-between xl:[contain:size]':
                                         period === 'week' && periodTrend.length > 12,
                                 }"
                             >
-                                <div v-for="item in periodTrend" :key="item.dates || item.title">
-                                    <dt class="text-xs text-muted tabular-nums dark:text-[#8B8D85]">
-                                        <span
-                                            v-if="item.dates"
-                                            class="mb-0.5 block font-medium text-[#526D57] dark:text-[#B7CFBB]"
-                                            >{{ item.title }}</span
+                                <div v-for="item in periodTrend" :key="item.from">
+                                    <dt class="text-xs tabular-nums">
+                                        <Link
+                                            href="/statistics"
+                                            :data="customRangeParams(item.from, item.to)"
+                                            class="group inline-block rounded-sm text-left font-medium text-[#526D57] underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-[#B7CFBB]"
                                         >
-                                        {{ item.dates || item.title }}
+                                            <span class="group-hover:underline">{{
+                                                item.title
+                                            }}</span>
+                                            <span
+                                                v-if="item.dates"
+                                                class="mt-0.5 block text-[11px] font-normal text-muted sm:text-xs dark:text-[#8B8D85]"
+                                                >{{ item.dates }}</span
+                                            >
+                                        </Link>
                                     </dt>
                                     <dd
                                         class="mt-1 text-sm font-semibold tabular-nums text-[#535851] dark:text-[#D2D3CC]"
