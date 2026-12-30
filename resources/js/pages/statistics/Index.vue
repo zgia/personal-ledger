@@ -95,7 +95,7 @@ const periodTrend = computed(() => {
             ...item,
             label: String(item.week),
             title: `第 ${item.week} 周`,
-            dates: `${item.from} – ${item.to}`,
+            dates: `${item.from.slice(5)} – ${item.to.slice(5)}`,
         }));
     }
     return props.monthlyTrend.map((item) => ({
@@ -399,11 +399,9 @@ watch(
                             <dl
                                 v-if="period !== 'day'"
                                 :key="period"
-                                class="mt-4 grid max-h-60 grid-cols-2 content-start gap-x-3 gap-y-3 overflow-y-auto border-t border-[#F0EEE8] pt-4 dark:border-[#353A35]"
+                                class="mt-4 grid max-h-60 grid-cols-2 content-start gap-x-3 gap-y-3 overflow-y-auto border-t border-[#F0EEE8] pt-4 sm:grid-cols-4 dark:border-[#353A35]"
                                 :class="{
-                                    'sm:grid-cols-4': period === 'month',
-                                    'sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] xl:max-h-none xl:grow':
-                                        period === 'week',
+                                    'xl:max-h-none xl:grow': period === 'week',
                                     'xl:min-h-60 xl:content-between xl:[contain:size]':
                                         period === 'week' && periodTrend.length > 12,
                                 }"
@@ -420,7 +418,7 @@ watch(
                                             }}</span>
                                             <span
                                                 v-if="item.dates"
-                                                class="mt-0.5 block text-[11px] font-normal text-muted sm:text-xs dark:text-[#8B8D85]"
+                                                class="mt-0.5 block font-normal text-muted dark:text-[#8B8D85]"
                                                 >{{ item.dates }}</span
                                             >
                                         </Link>
