@@ -102,7 +102,7 @@ class StatisticsTest extends TestCase
                 ->where('projectBreakdown.0.project', 'AH超市'));
     }
 
-    public function test_yearly_statistics_skip_only_weeks_and_months_before_the_ledger_started(): void
+    public function test_yearly_trends_skip_only_periods_before_the_ledger_started(): void
     {
         Transaction::factory()->create([
             'user_id' => $this->user->id,
@@ -129,7 +129,12 @@ class StatisticsTest extends TestCase
                 ->where('summary.total', 2501)
                 ->where('summary.spendingDays', 2)
                 ->where('summary.averagePerDay', 1251)
-                ->has('dailyTrend', 365)
+                ->where('summary.days', 365)
+                ->has('dailyTrend', 133)
+                ->where('dailyTrend.0.date', '2026-08-21')
+                ->where('dailyTrend.0.total', 1701)
+                ->where('dailyTrend.1.total', 0)
+                ->where('dailyTrend.132.date', '2026-12-31')
                 ->has('weeklyTrend', 20)
                 ->where('weeklyTrend.0.week', 34)
                 ->where('weeklyTrend.0.from', '2026-08-17')
@@ -155,6 +160,33 @@ class StatisticsTest extends TestCase
                 ->where('monthlyTrend.0.month', '2026-10')
                 ->where('monthlyTrend.0.total', 0)
                 ->where('monthlyTrend.2.total', 800));
+    }
+
+    public function test_annual_trends_start_at_the_year_boundary_if_the_ledger_is_older(): void
+    {
+        foreach (['2025-12-31', '2026-03-15'] as $date) {
+            Transaction::factory()->create([
+                'user_id' => $this->user->id,
+                'category_id' => $this->category->id,
+                'amount' => 100,
+                'occurred_on' => $date,
+            ]);
+        }
+
+        $this->actingAs($this->user)->get('/statistics?preset=last_year')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dailyTrend', 1)
+                ->where('dailyTrend.0.date', '2025-12-31')
+                ->has('weeklyTrend', 1)
+                ->has('monthlyTrend', 1));
+
+        $this->get('/statistics?preset=this_year')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('dailyTrend.0.date', '2026-01-01')
+                ->where('dailyTrend.0.total', 0)
+                ->where('weeklyTrend.0.from', '2026-01-01')
+                ->where('monthlyTrend.0.month', '2026-01')
+                ->where('comparison.previous', 100));
     }
 
     public function test_all_time_starts_at_first_expense_and_keeps_months_in_different_years_separate(): void
@@ -187,6 +219,7 @@ class StatisticsTest extends TestCase
         $this->actingAs($this->user)
             ->get('/statistics?preset=last_year')
             ->assertInertia(fn (Assert $page) => $page
+                ->has('dailyTrend', 0)
                 ->where('summary.spendingDays', 0)
                 ->where('summary.averagePerDay', 0));
     }

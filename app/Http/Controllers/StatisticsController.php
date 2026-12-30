@@ -54,19 +54,16 @@ class StatisticsController extends Controller
 
         $spendingDays = $dailyRows->where('total', '>', 0)->count();
 
-        if ($days <= self::MAX_FILLED_PERIODS) {
-            $dailyTrend = collect(range(0, $days - 1))
-                ->map(function (int $offset) use ($start, $dailyRows): array {
-                    $date   = $start->addDays($offset)->toDateString();
-                    $values = $dailyRows->get($date, ['total' => 0, 'count' => 0]);
+        $firstExpense = $expenses()->min('occurred_on');
+        $trendStart   = $firstExpense > $range[0] ? CarbonImmutable::parse($firstExpense) : $start;
+        $firstDay     = in_array($preset, ['this_year', 'last_year'], true) ? $trendStart : $start;
 
-                    return [
-                        'date'  => $date,
-                        'total' => $values['total'],
-                        'count' => $values['count'],
-                    ];
-                })
-                ->values();
+        if ($count > 0 && $days <= self::MAX_FILLED_PERIODS) {
+            $dailyTrend = [];
+            foreach ($firstDay->daysUntil($end) as $day) {
+                $date         = $day->toDateString();
+                $dailyTrend[] = ['date' => $date, ...$dailyRows->get($date, ['total' => 0, 'count' => 0])];
+            }
         } else {
             $dailyTrend = $dailyRows
                 ->map(fn (array $values, string $date): array => [
@@ -78,8 +75,6 @@ class StatisticsController extends Controller
         }
 
         $monthlyTrend = [];
-        $firstExpense = $expenses()->min('occurred_on');
-        $trendStart   = $firstExpense > $range[0] ? CarbonImmutable::parse($firstExpense) : $start;
         $firstMonth   = $trendStart->startOfMonth();
 
         if ($count > 0 && $firstMonth->diffInMonths($end) < self::MAX_FILLED_PERIODS) {
