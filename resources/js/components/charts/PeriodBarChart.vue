@@ -8,7 +8,7 @@ import { formatMoney } from '@/lib/utils';
 
 const props = withDefaults(
     defineProps<{
-        data: { label: string; title: string; total: number; count: number }[];
+        data: { label: string; title: string; dates: string; total: number; count: number }[];
         height?: number;
         symbol: string;
     }>(),
@@ -29,7 +29,7 @@ const option = computed<
             if (!first) return '';
             const item = props.data[first.dataIndex];
             if (!item) return '';
-            return `<div style="font-weight:600;margin-bottom:4px">${item.title}</div><div>${formatMoney(item.total, props.symbol)} · ${item.count} 笔</div>`;
+            return `<div style="font-weight:600;margin-bottom:4px">${item.title}${item.dates ? ' · ' + item.dates : ''}</div><div>${formatMoney(item.total, props.symbol)} · ${item.count} 笔</div>`;
         },
     },
     xAxis: {

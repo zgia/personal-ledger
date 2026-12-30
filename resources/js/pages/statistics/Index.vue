@@ -28,7 +28,7 @@ interface StatsProps extends PageProps {
     };
     comparison: { current: number; previous: number };
     dailyTrend: { date: string; total: number; count: number }[];
-    weeklyTrend: { from: string; to: string; total: number; count: number }[];
+    weeklyTrend: { week: number; from: string; to: string; total: number; count: number }[];
     monthlyTrend: { month: string; total: number; count: number }[];
     categoryBreakdown: {
         category_id: number;
@@ -93,8 +93,9 @@ const periodTrend = computed(() => {
     if (period.value === 'week') {
         return props.weeklyTrend.map((item) => ({
             ...item,
-            label: spansYears ? item.from : item.from.slice(5),
-            title: spansYears
+            label: String(item.week),
+            title: `第 ${item.week} 周`,
+            dates: spansYears
                 ? `${item.from} – ${item.to}`
                 : `${item.from.slice(5)} – ${item.to.slice(5)}`,
         }));
@@ -103,6 +104,7 @@ const periodTrend = computed(() => {
         ...item,
         label: spansYears ? item.month : `${Number(item.month.slice(5))}月`,
         title: item.month,
+        dates: '',
     }));
 });
 const maxDailyTotal = computed(() => Math.max(1, ...props.dailyTrend.map((item) => item.total)));
@@ -355,7 +357,7 @@ watch(
 
                 <template v-else>
                     <section class="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
-                        <Card>
+                        <Card class="flex min-w-0 flex-col">
                             <div class="mb-5 flex flex-wrap items-start justify-between gap-2">
                                 <div>
                                     <h2
@@ -394,12 +396,23 @@ watch(
                             />
                             <dl
                                 v-if="period !== 'day'"
-                                class="mt-4 grid max-h-60 grid-cols-2 gap-x-3 gap-y-4 overflow-y-auto border-t border-[#F0EEE8] pt-4 sm:grid-cols-4 dark:border-[#353A35]"
+                                :key="period"
+                                class="mt-4 grid max-h-60 grid-cols-2 content-start gap-x-3 gap-y-3 overflow-y-auto border-t border-[#F0EEE8] pt-4 sm:grid-cols-4 dark:border-[#353A35]"
+                                :class="{
+                                    'xl:max-h-none xl:grow': period === 'week',
+                                    'xl:min-h-60 xl:content-between xl:[contain:size]':
+                                        period === 'week' && periodTrend.length > 12,
+                                }"
                             >
-                                <div v-for="item in periodTrend" :key="item.title">
-                                    <dt class="text-xs text-muted dark:text-[#8B8D85]">{{
-                                        item.title
-                                    }}</dt>
+                                <div v-for="item in periodTrend" :key="item.dates || item.title">
+                                    <dt class="text-xs text-muted tabular-nums dark:text-[#8B8D85]">
+                                        <span
+                                            v-if="item.dates"
+                                            class="mb-0.5 block font-medium text-[#526D57] dark:text-[#B7CFBB]"
+                                            >{{ item.title }}</span
+                                        >
+                                        {{ item.dates || item.title }}
+                                    </dt>
                                     <dd
                                         class="mt-1 text-sm font-semibold tabular-nums text-[#535851] dark:text-[#D2D3CC]"
                                         >{{ formatMoney(item.total, symbol) }}</dd

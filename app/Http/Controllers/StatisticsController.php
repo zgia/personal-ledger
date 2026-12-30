@@ -79,9 +79,8 @@ class StatisticsController extends Controller
 
         $monthlyTrend = [];
         $firstExpense = $expenses()->min('occurred_on');
-        $firstMonth   = $firstExpense > $range[0]
-            ? CarbonImmutable::parse($firstExpense)->startOfMonth()
-            : $start->startOfMonth();
+        $trendStart   = $firstExpense > $range[0] ? CarbonImmutable::parse($firstExpense) : $start;
+        $firstMonth   = $trendStart->startOfMonth();
 
         if ($count > 0 && $firstMonth->diffInMonths($end) < self::MAX_FILLED_PERIODS) {
             foreach ($firstMonth->monthsUntil($end) as $date) {
@@ -91,10 +90,9 @@ class StatisticsController extends Controller
         }
 
         $weeklyTrend = [];
-        $firstWeek   = ($preset === 'all' && $firstExpense > $range[0]
-            ? CarbonImmutable::parse($firstExpense)
-            : $start)->startOfWeek(CarbonImmutable::MONDAY);
-        $weekRow = fn (CarbonImmutable $monday): array => [
+        $firstWeek   = $trendStart->startOfWeek(CarbonImmutable::MONDAY);
+        $weekRow     = fn (CarbonImmutable $monday): array => [
+            'week'  => (int) $monday->format('W'),
             'from'  => max($range[0], $monday->toDateString()),
             'to'    => min($range[1], $monday->addDays(6)->toDateString()),
             'total' => 0,

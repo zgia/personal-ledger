@@ -102,19 +102,19 @@ class StatisticsTest extends TestCase
                 ->where('projectBreakdown.0.project', 'AH超市'));
     }
 
-    public function test_yearly_statistics_skip_only_months_before_the_ledger_started(): void
+    public function test_yearly_statistics_skip_only_weeks_and_months_before_the_ledger_started(): void
     {
         Transaction::factory()->create([
             'user_id' => $this->user->id,
             'category_id' => $this->category->id,
             'amount' => 501,
-            'occurred_on' => '2026-08-15',
+            'occurred_on' => '2026-08-21',
         ]);
         Transaction::factory()->create([
             'user_id' => $this->user->id,
             'category_id' => $this->category->id,
             'amount' => 1200,
-            'occurred_on' => '2026-08-15',
+            'occurred_on' => '2026-08-21',
         ]);
         Transaction::factory()->create([
             'user_id' => $this->user->id,
@@ -130,6 +130,13 @@ class StatisticsTest extends TestCase
                 ->where('summary.spendingDays', 2)
                 ->where('summary.averagePerDay', 1251)
                 ->has('dailyTrend', 365)
+                ->has('weeklyTrend', 20)
+                ->where('weeklyTrend.0.week', 34)
+                ->where('weeklyTrend.0.from', '2026-08-17')
+                ->where('weeklyTrend.0.to', '2026-08-23')
+                ->where('weeklyTrend.0.total', 1701)
+                ->where('weeklyTrend.1.total', 0)
+                ->where('weeklyTrend.19.week', 53)
                 ->has('monthlyTrend', 5)
                 ->where('monthlyTrend.0.month', '2026-08')
                 ->where('monthlyTrend.0.total', 1701)
@@ -141,6 +148,9 @@ class StatisticsTest extends TestCase
         $this->actingAs($this->user)
             ->get('/statistics?preset=custom&from=2026-10-01&to=2026-12-31')
             ->assertInertia(fn (Assert $page) => $page
+                ->where('weeklyTrend.0.from', '2026-10-01')
+                ->where('weeklyTrend.0.week', 40)
+                ->where('weeklyTrend.0.total', 0)
                 ->has('monthlyTrend', 3)
                 ->where('monthlyTrend.0.month', '2026-10')
                 ->where('monthlyTrend.0.total', 0)
@@ -218,7 +228,9 @@ class StatisticsTest extends TestCase
                 ->has('weeklyTrend', 5)
                 ->where('weeklyTrend.0.from', '2026-12-27')
                 ->where('weeklyTrend.0.total', 200)
+                ->where('weeklyTrend.1.week', 53)
                 ->where('weeklyTrend.1.total', 700)
+                ->where('weeklyTrend.2.week', 1)
                 ->where('weeklyTrend.2.total', 500)
                 ->where('weeklyTrend.3.count', 0)
                 ->where('weeklyTrend.4.to', '2027-01-18'));
