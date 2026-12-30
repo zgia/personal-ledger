@@ -19,6 +19,7 @@ import Badge from '@/components/ui/Badge.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
+import MergeCategories from '@/components/MergeCategories.vue';
 import { useCategoryIcon, categoryColors } from '@/composables/useCategoryIcon';
 import type { Category, PageProps } from '@/types';
 
@@ -153,10 +154,16 @@ function moveCategory(index: number, direction: -1 | 1) {
                         >整理你的消费分类，让每一笔都能归到合适的位置。</p
                     >
                 </div>
-                <Button v-if="canWrite" size="lg" @click="openCreate">
-                    <Plus class="size-4" />
-                    新增分类
-                </Button>
+                <div v-if="canWrite" class="flex shrink-0 gap-2">
+                    <MergeCategories
+                        v-if="categories.length > 1 && activeCount > 0"
+                        :categories="sortedCategories"
+                    />
+                    <Button size="lg" class="flex-1 sm:flex-none" @click="openCreate">
+                        <Plus class="size-4" />
+                        新增分类
+                    </Button>
+                </div>
             </header>
 
             <div class="grid grid-cols-3 gap-3">

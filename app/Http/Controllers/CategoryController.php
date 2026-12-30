@@ -82,6 +82,46 @@ class CategoryController extends Controller
         return back()->with('success', '类目已删除。');
     }
 
+    public function merge(Request $request): RedirectResponse
+    {
+        $ledger = $this->writableLedger($request->user());
+        $data = $request->validate([
+            'target_id'    => ['required', 'integer'],
+            'source_ids'   => ['required', 'array', 'list', 'min:1'],
+            'source_ids.*' => ['required', 'integer', 'distinct'],
+        ], [
+            'target_id.required'    => '请选择要保留的分类。',
+            'source_ids.required'   => '请至少选择一个要合并的分类。',
+            'source_ids.*.distinct' => '请勿重复选择分类。',
+        ]);
+
+        $moved = DB::transaction(function () use ($ledger, $data): int {
+            $target = $ledger->categories()->where('is_active', true)->whereKey($data['target_id'])->first();
+            if (! $target) {
+                throw ValidationException::withMessages(['target_id' => '请选择当前账本中已启用的分类。']);
+            }
+
+            $sources = $ledger->categories()->whereKeyNot($target->id)->whereKey($data['source_ids'])->get();
+            if ($sources->count() !== count($data['source_ids'])) {
+                throw ValidationException::withMessages(['source_ids' => '待合并的分类无效，请重新选择。']);
+            }
+
+            // 逐笔触发模型事件，保留每笔消费的变更前后快照。
+            $count = 0;
+            foreach ($ledger->transactions()->whereIn('category_id', $data['source_ids'])->lazyById() as $expense) {
+                $expense->update(['category_id' => $target->id]);
+                $count++;
+            }
+            foreach ($sources as $source) {
+                $source->delete();
+            }
+
+            return $count;
+        }, 3);
+
+        return back()->with('success', "分类已合并，已迁移 {$moved} 笔消费记录。");
+    }
+
     public function reorder(Request $request): RedirectResponse
     {
         $user   = $request->user();

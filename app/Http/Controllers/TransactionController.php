@@ -141,13 +141,13 @@ class TransactionController extends Controller
     {
         $user   = $request->user();
         $ledger = $this->writableLedger($user);
-        $data   = $this->validatedTransaction($request, $ledger);
-
-        Transaction::create([
-            'user_id'   => $user->id,
-            'ledger_id' => $ledger->id,
-            ...$data,
-        ]);
+        DB::transaction(function () use ($request, $user, $ledger) {
+            Transaction::create([
+                'user_id'   => $user->id,
+                'ledger_id' => $ledger->id,
+                ...$this->validatedTransaction($request, $ledger),
+            ]);
+        }, 3);
 
         return redirect()
             ->route('transactions.index')
@@ -188,13 +188,13 @@ class TransactionController extends Controller
     {
         $user   = $request->user();
         $ledger = $this->writableLedger($user);
-        $record = $this->findLedgerTransaction($ledger, $transaction);
-        $data   = $this->validatedTransaction($request, $ledger, $record);
-
-        $record->update($data);
+        DB::transaction(function () use ($request, $ledger, $transaction) {
+            $record = $this->findLedgerTransaction($ledger, $transaction);
+            $record->update($this->validatedTransaction($request, $ledger, $record));
+        }, 3);
 
         return redirect()
-            ->route('transactions.show', $record->id)
+            ->route('transactions.show', $transaction)
             ->with('success', '消费记录已更新。');
     }
 

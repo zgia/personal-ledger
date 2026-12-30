@@ -30,7 +30,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>();
                 class="fixed inset-0 z-50 bg-[#30352F]/30 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out"
             />
             <DialogContent
-                class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#EAE8E1] bg-white p-6 shadow-[0_24px_80px_rgba(48,53,47,0.16)] outline-none dark:border-[#3C423C] dark:bg-[#272B27]"
+                class="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[#EAE8E1] bg-white p-6 shadow-[0_24px_80px_rgba(48,53,47,0.16)] outline-none dark:border-[#3C423C] dark:bg-[#272B27]"
                 :class="size === 'md' ? 'max-w-lg' : 'max-w-md'"
             >
                 <div class="space-y-1.5">

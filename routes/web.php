@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/statistics', [StatisticsController::class, 'index'])->name('statistics.index');
 
+    Route::post('/categories/merge', [CategoryController::class, 'merge'])->name('categories.merge');
     Route::post('/categories/reorder', [CategoryController::class, 'reorder'])->name('categories.reorder');
     Route::post('/categories/{category}/toggle', [CategoryController::class, 'toggle'])->name('categories.toggle');
     Route::resource('categories', CategoryController::class)->only(['index', 'store', 'update', 'destroy']);
