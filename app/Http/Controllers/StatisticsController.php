@@ -81,8 +81,9 @@ class StatisticsController extends Controller
         }
 
         $monthlyTrend = [];
-        $firstMonth = $preset === 'all' && $dailyRows->isNotEmpty()
-            ? CarbonImmutable::parse($dailyRows->keys()->first())->startOfMonth()
+        $firstExpense = Transaction::query()->where('ledger_id', $ledger->id)->min('occurred_on');
+        $firstMonth   = $firstExpense > $range[0]
+            ? CarbonImmutable::parse($firstExpense)->startOfMonth()
             : $start->startOfMonth();
 
         if ($count > 0 && $firstMonth->diffInMonths($end) < self::MAX_FILLED_PERIODS) {
@@ -157,7 +158,7 @@ class StatisticsController extends Controller
             'categoryBreakdown'  => $categoryBreakdown,
             'projectBreakdown'   => $projectBreakdown,
             'hasData'            => $count > 0,
-            'hasAnyTransactions' => Transaction::query()->where('ledger_id', $ledger->id)->exists(),
+            'hasAnyTransactions' => $firstExpense !== null,
             'canWrite'           => $this->ledgers->canWrite($user, $ledger),
         ]);
     }

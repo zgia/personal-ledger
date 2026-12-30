@@ -102,19 +102,19 @@ class StatisticsTest extends TestCase
                 ->where('projectBreakdown.0.project', 'AH超市'));
     }
 
-    public function test_yearly_statistics_are_aggregated_by_month(): void
+    public function test_yearly_statistics_skip_only_months_before_the_ledger_started(): void
     {
         Transaction::factory()->create([
             'user_id' => $this->user->id,
             'category_id' => $this->category->id,
             'amount' => 501,
-            'occurred_on' => '2026-01-15',
+            'occurred_on' => '2026-08-15',
         ]);
         Transaction::factory()->create([
             'user_id' => $this->user->id,
             'category_id' => $this->category->id,
             'amount' => 1200,
-            'occurred_on' => '2026-01-15',
+            'occurred_on' => '2026-08-15',
         ]);
         Transaction::factory()->create([
             'user_id' => $this->user->id,
@@ -130,13 +130,21 @@ class StatisticsTest extends TestCase
                 ->where('summary.spendingDays', 2)
                 ->where('summary.averagePerDay', 1251)
                 ->has('dailyTrend', 365)
-                ->has('monthlyTrend', 12)
-                ->where('monthlyTrend.0.month', '2026-01')
+                ->has('monthlyTrend', 5)
+                ->where('monthlyTrend.0.month', '2026-08')
                 ->where('monthlyTrend.0.total', 1701)
                 ->where('monthlyTrend.0.count', 2)
                 ->where('monthlyTrend.1.total', 0)
-                ->where('monthlyTrend.11.month', '2026-12')
-                ->where('monthlyTrend.11.total', 800));
+                ->where('monthlyTrend.4.month', '2026-12')
+                ->where('monthlyTrend.4.total', 800));
+
+        $this->actingAs($this->user)
+            ->get('/statistics?preset=custom&from=2026-10-01&to=2026-12-31')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('monthlyTrend', 3)
+                ->where('monthlyTrend.0.month', '2026-10')
+                ->where('monthlyTrend.0.total', 0)
+                ->where('monthlyTrend.2.total', 800));
     }
 
     public function test_all_time_starts_at_first_expense_and_keeps_months_in_different_years_separate(): void
