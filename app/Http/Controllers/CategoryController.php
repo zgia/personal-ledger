@@ -56,7 +56,7 @@ class CategoryController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('success', '新类目已添加。');
+        return back()->with('success', '新分类已添加。');
     }
 
     public function update(Request $request, int $category): RedirectResponse
@@ -68,7 +68,7 @@ class CategoryController extends Controller
 
         $record->update($data);
 
-        return back()->with('success', '类目已更新。');
+        return back()->with('success', '分类已更新。');
     }
 
     public function destroy(Request $request, int $category): RedirectResponse
@@ -79,7 +79,7 @@ class CategoryController extends Controller
 
         $record->delete();
 
-        return back()->with('success', '类目已删除。');
+        return back()->with('success', '分类已删除。');
     }
 
     public function merge(Request $request): RedirectResponse
@@ -138,7 +138,7 @@ class CategoryController extends Controller
             ->count();
 
         if ($ownedCount !== count($ids)) {
-            throw ValidationException::withMessages(['ids' => '排序列表包含无效的类目。']);
+            throw ValidationException::withMessages(['ids' => '排序列表包含无效的分类。']);
         }
 
         DB::transaction(function () use ($ledger, $ids) {
@@ -151,7 +151,7 @@ class CategoryController extends Controller
             }
         });
 
-        return back()->with('success', '类目顺序已更新。');
+        return back()->with('success', '分类顺序已更新。');
     }
 
     public function toggle(Request $request, int $category): RedirectResponse
@@ -166,12 +166,12 @@ class CategoryController extends Controller
             ->where('is_active', true)
             ->whereKeyNot($record->id)
             ->exists()) {
-            return back()->with('error', '至少需要保留一个启用的类目。');
+            return back()->with('error', '至少需要保留一个启用的分类。');
         }
 
         $record->update(['is_active' => $nextState]);
 
-        return back()->with('success', $nextState ? '类目已启用。' : '类目已停用，历史记录仍会保留。');
+        return back()->with('success', $nextState ? '分类已启用。' : '分类已停用，历史记录仍会保留。');
     }
 
     private function validateCategory(Request $request, Ledger $ledger, ?Category $existing = null): array
@@ -188,9 +188,9 @@ class CategoryController extends Controller
             'icon'  => ['required', 'string', Rule::in(CategoryCatalog::ICONS)],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ], [
-            'name.required' => '请填写类目名称。',
-            'name.unique'   => '当前账本里已有同名类目了。',
-            'name.max'      => '类目名称不能超过 30 个字符。',
+            'name.required' => '请填写分类名称。',
+            'name.unique'   => '当前账本里已有同名分类了。',
+            'name.max'      => '分类名称不能超过 30 个字符。',
             'icon.in'       => '请选择有效的图标。',
             'color.regex'   => '请选择有效的颜色。',
         ]);

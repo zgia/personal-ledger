@@ -99,9 +99,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+    <!-- 让网格决定图表宽度，避免画布的旧宽度撑住网格列。 -->
     <div
         ref="container"
-        class="w-full"
+        class="w-full [contain:inline-size]"
         :style="{ height: typeof height === 'number' ? `${height}px` : height }"
     />
 </template>

@@ -236,7 +236,7 @@ class TransactionController extends Controller
         return response()->streamDownload(function () use ($transactions) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['日期', '项目', '金额', '类目', '备注', '币种']);
+            fputcsv($handle, ['日期', '项目', '金额', '分类', '备注', '币种']);
 
             foreach ($transactions as $transaction) {
                 fputcsv($handle, [
@@ -330,7 +330,7 @@ class TransactionController extends Controller
             'project.required'        => '请填写项目名称。',
             'project.max'             => '项目名称不能超过 120 个字符。',
             'amount.required'         => '请填写金额。',
-            'category_id.required'    => '请选择类目。',
+            'category_id.required'    => '请选择分类。',
         ]);
 
         $currency = $existing?->currency ?? $ledger->default_currency;
@@ -354,13 +354,13 @@ class TransactionController extends Controller
 
         if (! $category) {
             throw ValidationException::withMessages([
-                'category_id' => '所选类目不存在。',
+                'category_id' => '所选分类不存在。',
             ]);
         }
 
         if (($category->trashed() || ! $category->is_active) && $existing?->category_id !== $category->id) {
             throw ValidationException::withMessages([
-                'category_id' => '已删除或停用的类目不能用于新增记账。',
+                'category_id' => '已删除或停用的分类不能用于新增记账。',
             ]);
         }
 

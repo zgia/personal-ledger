@@ -81,7 +81,7 @@ const deleteTransaction = () => {
                     <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
                         <p class="flex items-center gap-2 text-xs text-muted dark:text-[#8F9189]">
                             <ReceiptText class="size-3.5" />
-                            类目
+                            分类
                         </p>
                         <p class="mt-2 text-sm font-medium text-[#414640] dark:text-[#DEDED7]">{{
                             transaction.category.name

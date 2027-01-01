@@ -380,10 +380,10 @@ onMounted(() => {
             <div class="mb-4 flex items-center justify-between gap-3">
                 <div>
                     <h2 class="text-sm font-semibold text-[#3C413B] dark:text-[#E2E1DA]"
-                        >选择类目</h2
+                        >选择分类</h2
                     >
                     <p class="mt-1 text-xs text-muted dark:text-[#92948C]"
-                        >选择项目后会自动推荐最近使用的类目，你仍然可以随时修改。</p
+                        >选择项目后会自动推荐最近使用的分类，你仍然可以随时修改。</p
                     >
                 </div>
                 <Badge
@@ -443,13 +443,13 @@ onMounted(() => {
                 v-else
                 class="rounded-xl border border-dashed border-[#E2DFD7] px-4 py-6 text-center text-sm text-muted dark:text-[#8E9088] dark:border-[#3C423C]"
             >
-                没有可用类目，请先到
+                没有可用分类，请先到
                 <a
                     href="/categories"
                     class="font-medium text-[#6B866F] underline underline-offset-2"
                     >分类管理</a
                 >
-                添加或启用类目。
+                添加或启用分类。
             </div>
 
             <p v-if="form.errors.category_id" class="mt-2 text-xs text-[#C56F68]">{{

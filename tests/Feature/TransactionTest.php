@@ -290,7 +290,7 @@ class TransactionTest extends TestCase
 
         $content = $response->streamedContent();
 
-        $this->assertStringContainsString('日期,项目,金额,类目,备注', $content);
+        $this->assertStringContainsString('日期,项目,金额,分类,备注', $content);
         $this->assertStringContainsString('2026-12-17,AH超市,"€1,234.56"', $content);
         $this->assertStringNotContainsString('Secret', $content);
     }

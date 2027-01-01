@@ -452,10 +452,10 @@ watch(
                             <div class="mb-5">
                                 <h2
                                     class="text-[15px] font-semibold text-[#383D37] dark:text-[#E7E6DF]"
-                                    >类目占比</h2
+                                    >分类占比</h2
                                 >
                                 <p class="mt-1 text-xs text-muted dark:text-[#8F9189]"
-                                    >点击类目查看对应消费记录</p
+                                    >点击分类查看对应消费记录</p
                                 >
                             </div>
                             <div v-if="categoryBreakdown.length" class="space-y-4">
@@ -647,7 +647,7 @@ watch(
                                 </div>
                                 <div class="rounded-2xl bg-[#F7F6F1] p-4 dark:bg-[#30352F]">
                                     <p class="text-[11px] text-muted dark:text-[#92948C]"
-                                        >消费类目</p
+                                        >消费分类</p
                                     >
                                     <p
                                         class="mt-1.5 text-lg font-semibold tabular-nums text-[#3C413B] dark:text-[#E2E1DA]"

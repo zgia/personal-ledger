@@ -216,13 +216,13 @@ function pageLinkLabel(label: string): string {
                     </div>
                     <div class="w-[145px] space-y-1.5">
                         <label class="text-[11px] font-medium text-muted dark:text-[#90928A]"
-                            >类目</label
+                            >分类</label
                         >
                         <select
                             v-model="categoryId"
                             class="h-9 w-full rounded-xl border border-control-line bg-white px-3 text-xs text-[#555A53] outline-none focus:border-[#718B75] focus:ring-2 focus:ring-[#718B75]/15 dark:border-[#3C423C] dark:bg-[#272B27] dark:text-[#DADAD3]"
                         >
-                            <option value="">全部类目</option>
+                            <option value="">全部分类</option>
                             <option
                                 v-for="category in categories"
                                 :key="category.id"
@@ -341,13 +341,13 @@ function pageLinkLabel(label: string): string {
                                 </div>
                                 <div class="col-span-2 space-y-1.5">
                                     <label class="text-[11px] text-muted dark:text-[#90928A]"
-                                        >类目</label
+                                        >分类</label
                                     >
                                     <select
                                         v-model="categoryId"
                                         class="h-9 w-full rounded-xl border border-control-line bg-white px-3 text-xs dark:border-[#3C423C] dark:bg-[#272B27]"
                                     >
-                                        <option value="">全部类目</option>
+                                        <option value="">全部分类</option>
                                         <option
                                             v-for="category in categories"
                                             :key="category.id"
@@ -512,7 +512,7 @@ function pageLinkLabel(label: string): string {
                                 class="grid items-center gap-3 px-5 py-2 text-[10px] font-medium uppercase tracking-[0.1em] text-muted dark:text-[#A0A29A]"
                             >
                                 <span>项目</span>
-                                <span>类目</span>
+                                <span>分类</span>
                                 <span>备注</span>
                                 <span class="text-right">金额</span>
                                 <span v-if="canWrite" class="text-right">操作</span>
